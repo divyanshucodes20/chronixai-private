@@ -1,0 +1,19 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv(dotenv_path='.envrc')
+
+GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID")
+GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET")
+REDIRECT_URI = "http://localhost:5000/callback"
+GITHUB_API_URL = "https://api.github.com"
+DEFAULT_LLM_SRV = os.getenv("DEFAULT_LLM_SRV", "GEMINI")
+DEFAULT_NOTIFICATION_SRV = os.getenv("DEFAULT_NOTIFICATION_SRV", "SLACK")
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+GEMINI_MODEL = os.getenv('GEMINI_MODEL')
+GEMINI_REASONING_MODEL = os.getenv('GEMINI_REASONING_MODEL')
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-3-haiku-20240307")
+
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
+DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-coder")

@@ -1,0 +1,7 @@
+Flask
+requests
+python-dotenv
+openpyxl
+jinja2
+google-generativeai
+google-genai==1.2.0
