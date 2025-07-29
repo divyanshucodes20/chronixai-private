@@ -5,18 +5,10 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "run in console",
-            "type": "debugpy",
-            "request": "launch",
-            "module": "panto.cli",
-            "console": "integratedTerminal",
-            "args": "${command:pickArgs}"
-        },
-        {
             "name": "server",
             "type": "debugpy",
             "request": "launch",
-            "module": "panto.server",
+            "module": "app",
             "console": "integratedTerminal",
             "justMyCode": false,
         }
