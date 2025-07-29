@@ -1,9 +1,7 @@
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
-
-from chronix.services.git.github.oauth import get_github_auth_url, exchange_code_for_token
 from chronix.services.git.github.github_api import get_user, get_user_repos, get_today_commits_with_diffs, get_user_email
 
 app = FastAPI()
@@ -22,22 +20,6 @@ def home(request: Request):
     if request.session.get("access_token"):
         return RedirectResponse(url="/profile")
     return RedirectResponse(url="/login")
-
-
-@app.get("/login")
-def login():
-    return RedirectResponse(url=get_github_auth_url())
-
-
-@app.get("/callback")
-def callback(request: Request):
-    code = request.query_params.get("code")
-    if not code:
-        raise HTTPException(status_code=400, detail="Missing code in callback")
-    access_token = exchange_code_for_token(code)
-    request.session["access_token"] = access_token
-    return RedirectResponse(url="/profile")
-
 
 @app.get("/profile")
 def profile(request: Request):
