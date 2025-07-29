@@ -1,33 +1,37 @@
 import requests
-from datetime import datetime, timezone
+from datetime import datetime
 
 from chronix.config import GITHUB_API_URL
 
-def get_user(access_token: str):
-    headers = {"Authorization": f"Bearer {access_token}"}
+def get_auth_headers(token: str, is_bearer: bool = True) -> dict:
+    if is_bearer:
+        return {"Authorization": f"Bearer {token}"}
+    else:
+        return {"Authorization": f"token {token}"}
+
+def get_user(access_token: str, is_bearer: bool = True):
+    headers = get_auth_headers(access_token, is_bearer)
     response = requests.get(f"{GITHUB_API_URL}/user", headers=headers)
     return response.json()
 
-def get_user_email(access_token: str):
-    headers = {
-        "Authorization": f"Bearer {access_token}",
-        "Accept": "application/vnd.github+json"
-    }
+def get_user_email(access_token: str, is_bearer: bool = True):
+    headers = get_auth_headers(access_token, is_bearer)
+    headers["Accept"] = "application/vnd.github+json"
     email_resp = requests.get("https://api.github.com/user/emails", headers=headers)
     email_resp.raise_for_status()
     emails = email_resp.json()
     primary_email = next((e["email"] for e in emails if e["primary"] and e["verified"]), None)
     return primary_email
 
-def get_user_repos(access_token: str):
-    headers = {"Authorization": f"Bearer {access_token}"}
+def get_user_repos(access_token: str, is_bearer: bool = True):
+    headers = get_auth_headers(access_token, is_bearer)
     response = requests.get(f"{GITHUB_API_URL}/user/repos", headers=headers)
     return response.json()
 
-def get_today_commits(token, full_repo_name):
+def get_today_commits(token, full_repo_name, is_bearer=True):
     today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
     url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
-    headers = {"Authorization": f"token {token}"}
+    headers = get_auth_headers(token, is_bearer)
     response = requests.get(url, headers=headers)
 
     if response.status_code != 200:
@@ -37,10 +41,10 @@ def get_today_commits(token, full_repo_name):
     response.raise_for_status()
     return response.json()
 
-def get_today_commits_with_diffs(token, full_repo_name, max_commits=None):
+def get_today_commits_with_diffs(token, full_repo_name, max_commits=None, is_bearer=True):
     today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
     commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
-    headers = {"Authorization": f"token {token}"}
+    headers = get_auth_headers(token, is_bearer)
 
     response = requests.get(commits_url, headers=headers)
     response.raise_for_status()
@@ -86,10 +90,10 @@ def get_today_commits_with_diffs(token, full_repo_name, max_commits=None):
 
     return detailed_commits
 
-def get_today_repo_stats(token, full_repo_name, max_commits=None):
+def get_today_repo_stats(token, full_repo_name, max_commits=None, is_bearer=True):
     today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
-    headers = {"Authorization": f"token {token}"}
-    
+    headers = get_auth_headers(token, is_bearer)
+
     # Fetch commits since today
     commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
     response = requests.get(commits_url, headers=headers)
@@ -103,17 +107,9 @@ def get_today_repo_stats(token, full_repo_name, max_commits=None):
     commit_count = len(commits)
     lines_added = lines_deleted = 0
     files_changed = files_added = files_deleted = 0
-    prs_opened = prs_merged = 0
 
     for commit in commits:
         sha = commit["sha"]
-        message = commit.get("commit", {}).get("message", "")
-
-        # PR-related heuristic (better to use separate API)
-        if "pull request" in message.lower() or message.lower().startswith("merge pull request"):
-            prs_merged += 1
-        elif "pr" in message.lower() or "pull" in message.lower():
-            prs_opened += 1
 
         # Fetch commit detail for file diffs
         detail_url = f"https://api.github.com/repos/{full_repo_name}/commits/{sha}"
@@ -144,6 +140,4 @@ def get_today_repo_stats(token, full_repo_name, max_commits=None):
         "files_changed": files_changed,
         "files_added": files_added,
         "files_deleted": files_deleted,
-        "prs_opened": prs_opened,
-        "prs_merged": prs_merged,
     }

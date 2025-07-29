@@ -11,9 +11,8 @@ class AuthMode(enum.Enum):
 
 class User(Base, AuditMixin):
     __tablename__ = 'users'
-
     id = Column(String, primary_key=True)
-    username = Column(String, nullable=False)
+    username = Column(String, nullable=False, unique=True)
     name = Column(String)
     avatar_url = Column(String)
     email = Column(String, nullable=False)

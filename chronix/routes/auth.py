@@ -6,6 +6,10 @@ from chronix.services.git.github.oauth import get_github_auth_url, exchange_code
 from chronix.services.git.github.github_api import get_user
 from chronix.models.db import db_manager
 from chronix.utils.misc import store_token
+from chronix.services.git.github.github_api import get_user_email
+from chronix.utils.jwt import create_jwt_token
+from fastapi.responses import JSONResponse
+
 
 router = APIRouter()
 
@@ -18,7 +22,7 @@ def login_redirect():
 async def login_with_pat(request: Request, session: AsyncSession = Depends(db_manager.get_session)):
     token = request.headers.get("Authorization")
     if not token:
-        raise HTTPException(400, "Missing Authorization header")
+        raise HTTPException(400, "Unauthorized")
 
     user = get_user(token)
     if not user.get("id"):
@@ -28,19 +32,27 @@ async def login_with_pat(request: Request, session: AsyncSession = Depends(db_ma
         session,
         user_id=user["id"],
         username=user["login"],
-        email=user.get("email", ""),
+        email= get_user_email(token, is_bearer=False),
         token=token,
-        method="PAT"
+        method="PAT",
+        name=user.get("name", user["login"]),
+        avatar_url=user.get("avatar_url", ""),
+        followers=user.get("followers", 0)
     )
+    jwt_token = create_jwt_token({
+        "user_id": user["id"],
+        "username": user["login"],
+        "auth_mode": "PAT"
+    })
 
-    return {"message": "Authenticated via PAT", "user": user}
+    return JSONResponse({"message": "Authenticated successfully", "token": jwt_token})
 
 
 @router.get("/callback")
 async def oauth_callback(request: Request, session: AsyncSession = Depends(db_manager.get_session)):
     code = request.query_params.get("code")
     if not code:
-        raise HTTPException(400, "Missing code")
+        raise HTTPException(400, "Unauthorized")
 
     token = exchange_code_for_token(code)
     user = get_user(token)
@@ -51,9 +63,17 @@ async def oauth_callback(request: Request, session: AsyncSession = Depends(db_ma
         session,
         user_id=user["id"],
         username=user["login"],
-        email=user.get("email", ""),
+        email= get_user_email(token, is_bearer=True),
+        name=user.get("name", user["login"]),
+        avatar_url=user.get("avatar_url", ""),
+        followers=user.get("followers", 0),
         token=token,
         method="OAUTH"
     )
 
-    return RedirectResponse("/dashboard")
+    jwt_token = create_jwt_token({
+        "user_id": user["id"],
+        "username": user["login"],
+        "auth_mode": "OAUTH"
+    })
+    return JSONResponse({"message": "Authenticated successfully", "token": jwt_token})

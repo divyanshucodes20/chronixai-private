@@ -22,8 +22,6 @@ class RepoDailyStats(Base, AuditMixin):
     commits: Mapped[int] = mapped_column(Integer, default=0)
     lines_added: Mapped[int] = mapped_column(Integer, default=0)
     lines_deleted: Mapped[int] = mapped_column(Integer, default=0)
-    prs_opened: Mapped[int] = mapped_column(Integer, default=0)
-    prs_merged: Mapped[int] = mapped_column(Integer, default=0)
     files_changed: Mapped[int] = mapped_column(Integer, default=0)
     files_added: Mapped[int] = mapped_column(Integer, default=0)
     files_deleted: Mapped[int] = mapped_column(Integer, default=0)
