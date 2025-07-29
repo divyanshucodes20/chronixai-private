@@ -86,3 +86,64 @@ def get_today_commits_with_diffs(token, full_repo_name, max_commits=None):
 
     return detailed_commits
 
+def get_today_repo_stats(token, full_repo_name, max_commits=None):
+    today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
+    headers = {"Authorization": f"token {token}"}
+    
+    # Fetch commits since today
+    commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
+    response = requests.get(commits_url, headers=headers)
+    response.raise_for_status()
+    commits = response.json()
+
+    if max_commits:
+        commits = commits[:max_commits]
+
+    # Stats counters
+    commit_count = len(commits)
+    lines_added = lines_deleted = 0
+    files_changed = files_added = files_deleted = 0
+    prs_opened = prs_merged = 0
+
+    for commit in commits:
+        sha = commit["sha"]
+        message = commit.get("commit", {}).get("message", "")
+
+        # PR-related heuristic (better to use separate API)
+        if "pull request" in message.lower() or message.lower().startswith("merge pull request"):
+            prs_merged += 1
+        elif "pr" in message.lower() or "pull" in message.lower():
+            prs_opened += 1
+
+        # Fetch commit detail for file diffs
+        detail_url = f"https://api.github.com/repos/{full_repo_name}/commits/{sha}"
+        detail_response = requests.get(detail_url, headers=headers)
+        if detail_response.status_code != 200:
+            print(f"[WARNING] Failed to fetch commit detail: {sha}")
+            continue
+
+        detail_data = detail_response.json()
+        files = detail_data.get("files", [])
+
+        for f in files:
+            status = f.get("status")
+            lines_added += f.get("additions", 0)
+            lines_deleted += f.get("deletions", 0)
+
+            if status == "modified":
+                files_changed += 1
+            elif status == "added":
+                files_added += 1
+            elif status == "removed":
+                files_deleted += 1
+
+    return {
+        "commits": commit_count,
+        "lines_added": lines_added,
+        "lines_deleted": lines_deleted,
+        "files_changed": files_changed,
+        "files_added": files_added,
+        "files_deleted": files_deleted,
+        "prs_opened": prs_opened,
+        "prs_merged": prs_merged,
+    }
