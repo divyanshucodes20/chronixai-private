@@ -19,5 +19,6 @@ class User(Base, AuditMixin):
     email = Column(String, nullable=False)
     followers = Column(Integer)
     auth_mode: Mapped[str] = mapped_column(Enum(AuthMode), default=AuthMode.OAUTH)
-    pat_encrypted: Mapped[str | None] = mapped_column(String, nullable=True)  # encrypted token
+    access_token: Mapped[str | None] = mapped_column(String, nullable=True)
+    pat_encrypted: Mapped[str | None] = mapped_column(String, nullable=True)
 
