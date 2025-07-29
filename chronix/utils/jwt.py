@@ -4,7 +4,7 @@ from chronix.config import JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRATION_MINUTES
 
 def create_jwt_token(data: dict, expires_delta: timedelta = None):
     to_encode = data.copy()
-    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=JWT_EXPIRATION_MINUTES))
+    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=int(JWT_EXPIRATION_MINUTES)))
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, JWT_SECRET, algorithm=JWT_ALGORITHM)
 

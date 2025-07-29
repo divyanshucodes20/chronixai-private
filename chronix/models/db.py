@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 
+from fastapi.concurrency import asynccontextmanager
 from sqlalchemy.ext.asyncio import (AsyncEngine, AsyncSession, async_scoped_session,
                                     async_sessionmaker, create_async_engine)
 from sqlalchemy.pool import AsyncAdaptedQueuePool
@@ -23,7 +24,8 @@ class DBManager():
       # max_overflow=0,
     )
     self.scoped_session_factory = async_sessionmaker(self.engine, expire_on_commit=False)
-
+  
+  @asynccontextmanager
   async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
     """
       Dependency function that yields db sessions

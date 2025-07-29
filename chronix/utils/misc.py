@@ -48,28 +48,39 @@ async def store_token(
     username: str,
     email: str,
     token: str,
-    method: str = "OAUTH",
+    name: str = "",
+    avatar_url: str = "",
+    followers: int = 0,
+    auth_mode: str = "OAUTH",
 ):
     encrypted_token = encrypt_token(token)
 
-    stmt = await session.get(User, user_id)
+    stmt = await session.get(User, str(user_id))
     if stmt:
         # Update
-        if method == "OAUTH":
+        if auth_mode == "OAUTH":
             stmt.access_token = encrypted_token
             stmt.auth_mode = AuthMode.OAUTH
-        elif method == "PAT":
+        elif auth_mode == "PAT":
             stmt.pat_encrypted = encrypted_token
             stmt.auth_mode = AuthMode.PAT
+        stmt.username = username
+        stmt.email = email
+        stmt.name = name
+        stmt.avatar_url = avatar_url
+        stmt.followers = followers
     else:
         # Insert
         stmt = User(
-            id=user_id,
+            id=str(user_id),
             username=username,
             email=email,
-            auth_mode=AuthMode[method],
-            access_token_encrypted=encrypted_token if method == "OAUTH" else None,
-            pat_encrypted=encrypted_token if method == "PAT" else None,
+            auth_mode=AuthMode[auth_mode],
+            access_token=encrypted_token if auth_mode == "OAUTH" else None,
+            pat_encrypted=encrypted_token if auth_mode == "PAT" else None,
+            name=name,
+            avatar_url=avatar_url,
+            followers=followers,
         )
         session.add(stmt)
 

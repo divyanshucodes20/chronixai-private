@@ -9,3 +9,7 @@ uvicorn[standard]==0.32.0
 starlette==0.41.3
 cryptography==45.0.5
 python-jose==3.5.0
+alembic==1.16.4
+asyncpg==0.30.0
+psycopg2
+orjson==3.11.1

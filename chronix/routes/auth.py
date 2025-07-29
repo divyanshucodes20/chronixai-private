@@ -9,7 +9,8 @@ from chronix.utils.misc import store_token
 from chronix.services.git.github.github_api import get_user_email
 from chronix.utils.jwt import create_jwt_token
 from fastapi.responses import JSONResponse
-
+from chronix.config import TOKEN_KEY
+from chronix.utils.auth import get_current_user
 
 router = APIRouter()
 
@@ -19,7 +20,8 @@ def login_redirect():
 
 
 @router.post("/pat-login")
-async def login_with_pat(request: Request, session: AsyncSession = Depends(db_manager.get_session)):
+async def login_with_pat(request: Request):
+  async with db_manager.get_session() as session:
     token = request.headers.get("Authorization")
     if not token:
         raise HTTPException(400, "Unauthorized")
@@ -34,7 +36,7 @@ async def login_with_pat(request: Request, session: AsyncSession = Depends(db_ma
         username=user["login"],
         email= get_user_email(token, is_bearer=False),
         token=token,
-        method="PAT",
+        auth_mode="PAT",
         name=user.get("name", user["login"]),
         avatar_url=user.get("avatar_url", ""),
         followers=user.get("followers", 0)
@@ -45,11 +47,20 @@ async def login_with_pat(request: Request, session: AsyncSession = Depends(db_ma
         "auth_mode": "PAT"
     })
 
-    return JSONResponse({"message": "Authenticated successfully", "token": jwt_token})
-
+    response = JSONResponse({"message": "Authenticated successfully",})
+    response.set_cookie(
+        key=TOKEN_KEY,
+        value=jwt_token,
+        httponly=True,       # prevents JS access
+        secure=True,         # send only over HTTPS
+        samesite="Lax",      # avoid CSRF
+        max_age=3600         # 1 hour
+    )
+    return response
 
 @router.get("/callback")
-async def oauth_callback(request: Request, session: AsyncSession = Depends(db_manager.get_session)):
+async def oauth_callback(request: Request):
+  async with db_manager.get_session() as session:
     code = request.query_params.get("code")
     if not code:
         raise HTTPException(400, "Unauthorized")
@@ -68,7 +79,7 @@ async def oauth_callback(request: Request, session: AsyncSession = Depends(db_ma
         avatar_url=user.get("avatar_url", ""),
         followers=user.get("followers", 0),
         token=token,
-        method="OAUTH"
+        auth_mode="OAUTH"
     )
 
     jwt_token = create_jwt_token({
@@ -76,4 +87,35 @@ async def oauth_callback(request: Request, session: AsyncSession = Depends(db_ma
         "username": user["login"],
         "auth_mode": "OAUTH"
     })
-    return JSONResponse({"message": "Authenticated successfully", "token": jwt_token})
+    response = JSONResponse({"message": "Authenticated successfully"})
+    response.set_cookie(
+    key=TOKEN_KEY,
+    value=jwt_token,
+    httponly=True,       # prevents JS access
+    secure=True,         # send only over HTTPS
+    samesite="Lax",      # avoid CSRF
+    max_age=3600         # 1 hour
+)
+    return response
+
+@router.post("/logout")
+def logout():
+    response = JSONResponse({"message": "Logged out Successfully"})
+    response.delete_cookie(TOKEN_KEY)
+    return response
+
+@router.get("/user/profile")
+async def get_user_profile(request: Request):
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(401, "Unauthorized")
+
+    return {
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "name": user.name,
+        "avatar_url": user.avatar_url,
+        "followers": user.followers,
+        "auth_mode": user.auth_mode
+    }
