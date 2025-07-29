@@ -1,11 +1,13 @@
 import requests
 from chronix.config import REDIRECT_URI, GITHUB_CLIENT_ID ,GITHUB_CLIENT_SECRET
 
-def get_github_auth_url():
+def get_github_auth_url(scopes=None):
+    if scopes is None:
+        scopes = ["read:user", "user:email", "read:org", "repo"]
+    scope_str = "+".join(scopes)
     return (
         f"https://github.com/login/oauth/authorize"
-        f"?client_id={GITHUB_CLIENT_ID}&redirect_uri={REDIRECT_URI}"
-        f"&scope=read:user user:email read:org repo"
+        f"?client_id={GITHUB_CLIENT_ID}&redirect_uri={REDIRECT_URI}&scope={scope_str}"
     )
 
 def exchange_code_for_token(code: str):
