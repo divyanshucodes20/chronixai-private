@@ -8,6 +8,17 @@ def get_user(access_token: str):
     response = requests.get(f"{GITHUB_API_URL}/user", headers=headers)
     return response.json()
 
+def get_user_email(access_token: str):
+    headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Accept": "application/vnd.github+json"
+    }
+    email_resp = requests.get("https://api.github.com/user/emails", headers=headers)
+    email_resp.raise_for_status()
+    emails = email_resp.json()
+    primary_email = next((e["email"] for e in emails if e["primary"] and e["verified"]), None)
+    return primary_email
+
 def get_user_repos(access_token: str):
     headers = {"Authorization": f"Bearer {access_token}"}
     response = requests.get(f"{GITHUB_API_URL}/user/repos", headers=headers)
