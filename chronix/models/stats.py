@@ -27,4 +27,4 @@ class RepoDailyStats(Base, AuditMixin):
     files_changed: Mapped[int] = mapped_column(Integer, default=0)
     files_added: Mapped[int] = mapped_column(Integer, default=0)
     files_deleted: Mapped[int] = mapped_column(Integer, default=0)
-    summary_text: Mapped[str] = mapped_column(String, nullable=True)
+    summary_text: Mapped[str] = mapped_column(String, nullable=True) # summary-> summary+ suggestions(types : high, medium, low)
