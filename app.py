@@ -46,7 +46,7 @@ def profile(request: Request):
         # "commits_by_repo": commits_by_repo,  # Uncomment if needed
     })
 
-#sample output
+#sample output for user data
 # {
 #   "email": "amrendrsingh960@gmail.com",
 #   "user": {
