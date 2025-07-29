@@ -1,11 +1,13 @@
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from chronix.services.git.github.oauth import get_github_auth_url, exchange_code_for_token
 from chronix.services.git.github.github_api import get_user, get_user_repos, get_today_commits_with_diffs, get_user_email
 
 app = FastAPI()
+app.add_middleware(SessionMiddleware, secret_key="supersecret")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -114,3 +116,6 @@ def profile(request: Request):
 #     "user_view_type": "private"
 #   }
 # }
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app:app", host="127.0.0.1", port=5000, reload=True)

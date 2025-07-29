@@ -1,0 +1,9 @@
+requests
+python-dotenv
+openpyxl
+fastapi==0.115.3
+google-genai==1.2.0
+openai==1.35.7
+pre-commit==3.7.0
+uvicorn[standard]==0.32.0
+starlette
