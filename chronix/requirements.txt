@@ -1,4 +1,4 @@
-Flask
+fastapi
 requests
 python-dotenv
 openpyxl
