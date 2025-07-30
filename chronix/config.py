@@ -1,4 +1,5 @@
 import os
+
 from dotenv import load_dotenv
 
 load_dotenv(dotenv_path='.envrc')
@@ -25,3 +26,9 @@ TOKEN_KEY = "chronix-auth-token"
 DB_URI = os.getenv("DB_URI")
 DB_URI_ASYNC = os.getenv("DB_URI_ASYNC")
 CLIENT_URL = os.getenv("CLIENT_URL", "http://localhost:8080")
+SLACK_WEBHOOK_URL = os.getenv("SLACK_WEBHOOK_URL", "")
+SLACK_CHANNEL_WEBHOOK = os.getenv("SLACK_CHANNEL_WEBHOOK", "")
+SLACK_ERROR_CHANNEL_WEBHOOK = os.getenv("SLACK_ERROR_CHANNEL_WEBHOOK", "")
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+TELEGRAM_ERROR_CHAT_ID = os.getenv("TELEGRAM_ERROR_CHAT_ID", "")

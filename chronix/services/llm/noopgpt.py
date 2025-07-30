@@ -4,7 +4,6 @@
 # from chronix.logger import log
 # from chronix.services.llm.llm_service import LLMService, LLMServiceType, LLMUsage
 
-
 # class NoopGPTService(LLMService):
 
 #   def __init__(self, max_tokens: int = 4000, **kwargs):

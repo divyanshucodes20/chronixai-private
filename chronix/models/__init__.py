@@ -1,8 +1,7 @@
 from .base import Base
-from .user import User
 from .org import Org, OrgUser
-from .stats import RepoDailyStats,UserDailyStats
-
+from .stats import RepoDailyStats, UserDailyStats
+from .user import User
 
 __all__ = [
     "Base",

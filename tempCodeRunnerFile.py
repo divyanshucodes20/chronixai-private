@@ -1,9 +1,10 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
-from chronix.services.git.github.github_api import get_user, get_user_repos, get_today_commits_with_diffs, get_user_email
-from chronix.config import DB_URI
+
+from chronix.services.git.github.github_api import (
+    get_today_commits_with_diffs, get_user, get_user_email, get_user_repos)
 
 app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key="supersecret")
@@ -22,6 +23,7 @@ def home(request: Request):
         return RedirectResponse(url="/profile")
     return RedirectResponse(url="/login")
 
+
 @app.get("/profile")
 def profile(request: Request):
     access_token = request.session.get("access_token")
@@ -35,7 +37,8 @@ def profile(request: Request):
 
     for repo in repos:
         try:
-            commits = get_today_commits_with_diffs(access_token, repo["full_name"])
+            commits = get_today_commits_with_diffs(access_token,
+                                                   repo["full_name"])
             commits_by_repo[repo["full_name"]] = commits
         except Exception as e:
             print(f"Skipping {repo['full_name']} due to error: {e}")
@@ -46,6 +49,7 @@ def profile(request: Request):
         "email": get_user_email(access_token),
         # "commits_by_repo": commits_by_repo,  # Uncomment if needed
     })
+
 
 #sample output for user data
 # {

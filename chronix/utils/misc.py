@@ -1,11 +1,13 @@
 import os
 from datetime import datetime
-from openpyxl import Workbook, load_workbook
+
 from cryptography.fernet import Fernet
-from chronix.config import ENCRYPTION_KEY
-from chronix.models.user import User, AuthMode
-from sqlalchemy.ext.asyncio import AsyncSession
+from openpyxl import Workbook, load_workbook
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from chronix.config import ENCRYPTION_KEY
+from chronix.models.user import AuthMode, User
 
 
 def write_summaries_to_excel(username: str, summaries: dict):
@@ -37,24 +39,25 @@ def write_summaries_to_excel(username: str, summaries: dict):
 
 f = Fernet(ENCRYPTION_KEY)
 
+
 def encrypt_token(token: str) -> str:
     return f.encrypt(token.encode()).decode()
+
 
 def decrypt_token(token: str) -> str:
     return f.decrypt(token.encode()).decode()
 
-async def store_token(
-    session: AsyncSession,
-    github_id: int,
-    username: str,
-    email: str,
-    token: str,
-    name: str = "",
-    avatar_url: str = "",
-    followers: int = 0,
-    auth_mode: str = "OAUTH",
-    no_of_repos: int = 0
-) -> str:
+
+async def store_token(session: AsyncSession,
+                      github_id: int,
+                      username: str,
+                      email: str,
+                      token: str,
+                      name: str = "",
+                      avatar_url: str = "",
+                      followers: int = 0,
+                      auth_mode: str = "OAUTH",
+                      no_of_repos: int = 0) -> str:
     # return user_id if exists, else create new user then return user_id
     encrypted_token = encrypt_token(token)
 
@@ -87,8 +90,7 @@ async def store_token(
             name=name,
             avatar_url=avatar_url,
             followers=followers,
-            no_of_repos=no_of_repos
-        )
+            no_of_repos=no_of_repos)
         session.add(user)
 
     await session.commit()

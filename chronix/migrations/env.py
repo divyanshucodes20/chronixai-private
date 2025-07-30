@@ -1,15 +1,17 @@
-from logging.config import fileConfig
 import os
 import sys
+from logging.config import fileConfig
 
-from sqlalchemy import create_engine, pool
 from alembic import context
+from sqlalchemy import create_engine, pool
 
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+sys.path.append(
+    os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 from chronix.config import DB_URI  # ✅ Use your own config logic
-from chronix.models.base import Base  # ✅ Your declarative base
 from chronix.models import *  # ✅ Import your models here
+from chronix.models.base import Base  # ✅ Your declarative base
+
 config = context.config
 
 if config.config_file_name is not None:
@@ -36,7 +38,8 @@ def run_migrations_online() -> None:
     connectable = create_engine(DB_URI, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(connection=connection,
+                          target_metadata=target_metadata)
 
         with context.begin_transaction():
             context.run_migrations()

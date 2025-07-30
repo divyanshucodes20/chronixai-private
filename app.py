@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import asynccontextmanager
-from fastapi.responses import ORJSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import ORJSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from chronix.config import DB_URI_ASYNC
@@ -9,7 +9,9 @@ from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.routes.auth import router as auth_router
 
+
 def create_app():
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if DB_URI_ASYNC:
@@ -32,6 +34,7 @@ def create_app():
 
     return app
 
+
 def init_app(app: FastAPI):
     routers = [
         auth_router,
@@ -41,12 +44,14 @@ def init_app(app: FastAPI):
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(request: Request, exc: HTTPException):
-        return ORJSONResponse(status_code=exc.status_code, content={"error": exc.detail})
+        return ORJSONResponse(status_code=exc.status_code,
+                              content={"error": exc.detail})
 
     @app.exception_handler(Exception)
     async def exception_handler(request: Request, exc: Exception):
         log.exception("Unhandled exception", exc_info=exc)
-        return ORJSONResponse(status_code=500, content={"error": "Internal Server Error"})
+        return ORJSONResponse(status_code=500,
+                              content={"error": "Internal Server Error"})
 
 
 app = create_app()
