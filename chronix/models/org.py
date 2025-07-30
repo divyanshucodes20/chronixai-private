@@ -1,11 +1,12 @@
-from sqlalchemy import Column, String, Integer, Boolean
+import uuid
+from sqlalchemy import Column, String, Boolean
 from chronix.models.base import Base, AuditMixin
 from sqlalchemy.orm import Mapped, mapped_column
 
 class Org(Base, AuditMixin):
     __tablename__ = 'orgs'
 
-    id = Column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(primary_key=True, default=lambda: str(uuid.uuid4()))
     name = Column(String, nullable=False)
     avatar_url = Column(String)
 

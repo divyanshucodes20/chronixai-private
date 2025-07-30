@@ -5,6 +5,7 @@ from cryptography.fernet import Fernet
 from chronix.config import ENCRYPTION_KEY
 from chronix.models.user import User, AuthMode
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 
 def write_summaries_to_excel(username: str, summaries: dict):
@@ -44,7 +45,7 @@ def decrypt_token(token: str) -> str:
 
 async def store_token(
     session: AsyncSession,
-    user_id: str,
+    github_id: int,
     username: str,
     email: str,
     token: str,
@@ -52,27 +53,32 @@ async def store_token(
     avatar_url: str = "",
     followers: int = 0,
     auth_mode: str = "OAUTH",
-):
+    no_of_repos: int = 0
+) -> str:
+    # return user_id if exists, else create new user then return user_id
     encrypted_token = encrypt_token(token)
 
-    stmt = await session.get(User, str(user_id))
-    if stmt:
+    stmt = select(User).where(User.github_id == github_id)
+    result = await session.execute(stmt)
+    user = result.scalar_one_or_none()
+    if user:
         # Update
         if auth_mode == "OAUTH":
-            stmt.access_token = encrypted_token
-            stmt.auth_mode = AuthMode.OAUTH
+            user.access_token = encrypted_token
+            user.auth_mode = AuthMode.OAUTH
         elif auth_mode == "PAT":
-            stmt.pat_encrypted = encrypted_token
-            stmt.auth_mode = AuthMode.PAT
-        stmt.username = username
-        stmt.email = email
-        stmt.name = name
-        stmt.avatar_url = avatar_url
-        stmt.followers = followers
+            user.pat_encrypted = encrypted_token
+            user.auth_mode = AuthMode.PAT
+        user.username = username
+        user.email = email
+        user.name = name
+        user.avatar_url = avatar_url
+        user.followers = followers
+        user.no_of_repos = no_of_repos
     else:
         # Insert
-        stmt = User(
-            id=str(user_id),
+        user = User(
+            github_id=github_id,
             username=username,
             email=email,
             auth_mode=AuthMode[auth_mode],
@@ -81,7 +87,9 @@ async def store_token(
             name=name,
             avatar_url=avatar_url,
             followers=followers,
+            no_of_repos=no_of_repos
         )
-        session.add(stmt)
+        session.add(user)
 
     await session.commit()
+    return user.id

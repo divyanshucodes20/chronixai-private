@@ -24,3 +24,4 @@ JWT_EXPIRATION_MINUTES = os.getenv("JWT_EXPIRATION_MINUTES", 30 * 60 * 24)
 TOKEN_KEY = "chronix-auth-token"
 DB_URI = os.getenv("DB_URI")
 DB_URI_ASYNC = os.getenv("DB_URI_ASYNC")
+CLIENT_URL = os.getenv("CLIENT_URL", "http://localhost:8080")

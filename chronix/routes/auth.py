@@ -1,6 +1,5 @@
-from fastapi import APIRouter, Request, HTTPException, Depends
+from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import RedirectResponse
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from chronix.services.git.github.oauth import get_github_auth_url, exchange_code_for_token
 from chronix.services.git.github.github_api import get_user
@@ -9,7 +8,7 @@ from chronix.utils.misc import store_token
 from chronix.services.git.github.github_api import get_user_email
 from chronix.utils.jwt import create_jwt_token
 from fastapi.responses import JSONResponse
-from chronix.config import TOKEN_KEY
+from chronix.config import TOKEN_KEY, CLIENT_URL
 from chronix.utils.auth import get_current_user
 
 router = APIRouter()
@@ -30,19 +29,23 @@ async def login_with_pat(request: Request):
     if not user.get("id"):
         raise HTTPException(401, "Invalid PAT")
 
-    await store_token(
+    no_of_repos = user.get("public_repos", 0) + user.get("total_private_repos", 0)
+
+    user_id = await store_token(
         session,
-        user_id=user["id"],
+        github_id=user["id"],
         username=user["login"],
         email= get_user_email(token, is_bearer=False),
         token=token,
         auth_mode="PAT",
         name=user.get("name", user["login"]),
         avatar_url=user.get("avatar_url", ""),
-        followers=user.get("followers", 0)
+        followers=user.get("followers", 0),
+        no_of_repos=no_of_repos
     )
     jwt_token = create_jwt_token({
-        "user_id": user["id"],
+        "user_id": user_id,
+        "github_id": user["id"],
         "username": user["login"],
         "auth_mode": "PAT"
     })
@@ -52,8 +55,9 @@ async def login_with_pat(request: Request):
         key=TOKEN_KEY,
         value=jwt_token,
         httponly=True,       # prevents JS access
-        secure=True,         # send only over HTTPS
-        samesite="Lax",      # avoid CSRF
+        secure=False,         # set to True in production
+        samesite="Lax",
+        domain="localhost",     # avoid CSRF
         max_age=3600         # 1 hour
     )
     return response
@@ -70,30 +74,35 @@ async def oauth_callback(request: Request):
     if not user.get("id"):
         raise HTTPException(401, "Failed to fetch user")
 
-    await store_token(
+    no_of_repos = user.get("public_repos", 0) + user.get("total_private_repos", 0)
+
+    user_id = await store_token(
         session,
-        user_id=user["id"],
+        github_id=user["id"],
         username=user["login"],
         email= get_user_email(token, is_bearer=True),
         name=user.get("name", user["login"]),
         avatar_url=user.get("avatar_url", ""),
         followers=user.get("followers", 0),
         token=token,
+        no_of_repos=no_of_repos,
         auth_mode="OAUTH"
     )
 
     jwt_token = create_jwt_token({
-        "user_id": user["id"],
+        "user_id": user_id,
+        "github_id": user["id"],
         "username": user["login"],
         "auth_mode": "OAUTH"
     })
-    response = JSONResponse({"message": "Authenticated successfully"})
+    response= RedirectResponse(url=CLIENT_URL+ "/dashboard")
     response.set_cookie(
     key=TOKEN_KEY,
     value=jwt_token,
     httponly=True,       # prevents JS access
-    secure=True,         # send only over HTTPS
-    samesite="Lax",      # avoid CSRF
+    secure=True,        # set to True in production
+    samesite="Lax",
+    domain="localhost",     # avoid CSRF
     max_age=3600         # 1 hour
 )
     return response
@@ -111,11 +120,13 @@ async def get_user_profile(request: Request):
         raise HTTPException(401, "Unauthorized")
 
     return {
-        "id": user.id,
+        "user_id": user.id,
+        "github_id": user.github_id,
         "username": user.username,
         "email": user.email,
         "name": user.name,
         "avatar_url": user.avatar_url,
         "followers": user.followers,
-        "auth_mode": user.auth_mode
+        "auth_mode": user.auth_mode,
+        "no_of_repos": user.no_of_repos
     }

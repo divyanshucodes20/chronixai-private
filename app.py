@@ -22,7 +22,7 @@ def create_app():
     app.add_middleware(SessionMiddleware, secret_key="supersecret")
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=["http://localhost:8080"],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -53,4 +53,4 @@ app = create_app()
 
 if __name__ == '__main__':
     import uvicorn
-    uvicorn.run("main:app", host="127.0.0.1", port=5000, reload=True)
+    uvicorn.run("main:app", host="localhost", port=5000, reload=True)
