@@ -2,7 +2,6 @@ from jinja2 import Template
 
 from chronix.prompts.commit_summary import system_jinja, user_jinja
 from chronix.services.llm.llm_service import create_llm_service
-from chronix.services.notification import create_notification_service
 
 
 async def summarize_all_commits_repo_wise(
@@ -27,17 +26,10 @@ async def summarize_all_commits_repo_wise(
 import json
 
 
-async def parse_llm_summary_response(
-        llm_response: str, user_id: str,
-        user_name: str) -> tuple[str, dict[str, str], list[dict]]:
-    try:
-        parsed = json.loads(llm_response)
-        user_summary = parsed.get("user_summary", "")
-        repo_summary = parsed.get("repo_summary", {})
-        suggestions = parsed.get("suggestions", [])
-        return user_summary, repo_summary, suggestions
-    except json.JSONDecodeError as e:
-        notification_srv = create_notification_service()
-        await notification_srv.emit_error(
-            f"Malformed LLM response for user {user_id}: {user_name} {llm_response}")
-        raise ValueError(f"Malformed LLM response: {e}")
+def parse_llm_summary_response(
+        llm_response: str) -> tuple[str, dict[str, str], list[dict]]:
+    parsed = json.loads(llm_response)
+    user_summary = parsed.get("user_summary", "")
+    repo_summary = parsed.get("repo_summary", {})
+    suggestions = parsed.get("suggestions", [])
+    return user_summary, repo_summary, suggestions

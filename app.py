@@ -8,6 +8,7 @@ from chronix.config import DB_URI_ASYNC
 from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.routes.auth import router as auth_router
+from chronix.routes.dev_refresh import router as dev_refresh_router
 
 
 def create_app():
@@ -38,6 +39,7 @@ def create_app():
 def init_app(app: FastAPI):
     routers = [
         auth_router,
+        dev_refresh_router,
     ]
     for router in routers:
         app.include_router(router)
