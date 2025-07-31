@@ -36,6 +36,7 @@ async def fill_daily_stats():
                         f"Invalid token for user {user.name} {user.id}")
                     continue
                 is_bearer = user.auth_mode == AuthMode.OAUTH
+
                 # Skip if already exists
                 existing_user_stats = await session.scalar(
                     select(UserDailyStats).where(
@@ -44,16 +45,6 @@ async def fill_daily_stats():
                 if existing_user_stats:
                     log.info(
                         f"UserDailyStats already exists for {user.name} {user.id}, skipping."
-                    )
-                    continue
-
-                existing_repo_stats = await session.scalars(
-                    select(RepoDailyStats).where(
-                        RepoDailyStats.user_id == user.id,
-                        RepoDailyStats.date == date.today()))
-                if existing_repo_stats.all():
-                    log.info(
-                        f"RepoDailyStats already exists for {user.name} {user.id}, skipping."
                     )
                     continue
 
@@ -71,11 +62,21 @@ async def fill_daily_stats():
                     continue
 
                 commits_by_repo = {}
-                repo_stats_rows = []
+                repo_stats_metadata = []
 
                 for repo in repos:
                     full_name = repo.get("full_name")
                     if not full_name:
+                        continue
+                    existing_data = await session.scalar(
+                        select(RepoDailyStats).where(
+                            RepoDailyStats.user_id == user.id,
+                            RepoDailyStats.repo_full_name == repo["full_name"],
+                            RepoDailyStats.date == date.today()))
+                    if existing_data:
+                        log.info(
+                            f"RepoDailyStats already exists for {user.name} {user.id} - {repo['full_name']}, skipping."
+                        )
                         continue
                     try:
                         detailed_commits = get_today_commits_with_diffs(
@@ -91,25 +92,22 @@ async def fill_daily_stats():
                         stats = get_today_repo_stats(token,
                                                      full_name,
                                                      is_bearer=is_bearer)
-                        repo_stats = RepoDailyStats(user_id=user.id,
-                                                    repo_name=repo["name"],
-                                                    repo_url=repo["html_url"],
-                                                    date=date.today(),
-                                                    summary_text=None,
-                                                    **stats)
-                        repo_stats_rows.append(repo_stats)
+                        repo_stats_metadata.append({
+                            "full_name": full_name,
+                            "repo_name": repo["name"],
+                            "repo_url": repo["html_url"],
+                            "stats": stats
+                        })
                     except Exception as e:
                         await notification_service.emit_error(
                             f"Failed to fetch stats for {full_name}: {e} {user.id} {user.name}"
                         )
                         continue
 
-                # Skip if no commits
                 if not any(commits_by_repo.values()):
                     log.info(f"No commits found today for user {user.name}")
                     continue
 
-                # Check if LLM response already saved
                 os.makedirs("output", exist_ok=True)
                 output_path = f"output/{date.today()}_{user.id}.txt"
                 if os.path.exists(output_path):
@@ -140,19 +138,31 @@ async def fill_daily_stats():
                     )
                     continue
 
-                for row in repo_stats_rows:
+                for repo_meta in repo_stats_metadata:
                     matched_summary = next(
                         (v for k, v in repos_summary.items()
-                         if k.split("/")[-1] == row.repo_name),
-                        "No summary available.")
-                    row.summary_text = matched_summary
-                    session.add(row)
+                         if k.split("/")[-1] == repo_meta["repo_name"]), None)
+                    if matched_summary:
+                        row = RepoDailyStats(user_id=user.id,
+                                             repo_name=repo_meta["repo_name"],
+                                             repo_full_name=repo_meta["full_name"],
+                                             repo_url=repo_meta["repo_url"],
+                                             date=date.today(),
+                                             summary_text=matched_summary,
+                                             **repo_meta["stats"])
+                        session.add(row)
+                    else:
+                        log.info(
+                            f"Skipping repo {repo_meta['repo_name']} for user {user.name} due to missing LLM summary"
+                        )
 
                 user_stats = UserDailyStats(user_id=user.id,
                                             date=date.today(),
                                             summary_text=user_summary,
                                             suggestions=suggestions)
                 session.add(user_stats)
+                await notification_service.emit(
+                    f"Daily stats updated for user {user.name} {user.id}")
             except Exception as e:
                 await notification_service.emit_error(
                     f"Unexpected error for user {user.name} {user.id}: {e}")

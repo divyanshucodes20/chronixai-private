@@ -87,7 +87,6 @@ class TelegramNotificationService(NotificationService):
                f"User Token: {usages.user_token}\n"
                f"Output Token: {usages.output_token}\n"
                f"Total Token: {usages.total_token}\n"
-               f"Max Token: {usages.max_token}\n"
                f"Remaining Token: {usages.remaining_token}\n"
                f"Latency: {usages.latency}s\n\n"
                f"User ID: {user_id}")
