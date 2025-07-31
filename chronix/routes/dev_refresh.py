@@ -143,13 +143,14 @@ async def fill_daily_stats():
                         (v for k, v in repos_summary.items()
                          if k.split("/")[-1] == repo_meta["repo_name"]), None)
                     if matched_summary:
-                        row = RepoDailyStats(user_id=user.id,
-                                             repo_name=repo_meta["repo_name"],
-                                             repo_full_name=repo_meta["full_name"],
-                                             repo_url=repo_meta["repo_url"],
-                                             date=date.today(),
-                                             summary_text=matched_summary,
-                                             **repo_meta["stats"])
+                        row = RepoDailyStats(
+                            user_id=user.id,
+                            repo_name=repo_meta["repo_name"],
+                            repo_full_name=repo_meta["full_name"],
+                            repo_url=repo_meta["repo_url"],
+                            date=date.today(),
+                            summary_text=matched_summary,
+                            **repo_meta["stats"])
                         session.add(row)
                     else:
                         log.info(
