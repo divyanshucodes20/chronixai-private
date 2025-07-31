@@ -1,7 +1,7 @@
 import os
 from datetime import date
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 from sqlalchemy import select
 
 from chronix.logger import log
@@ -11,14 +11,13 @@ from chronix.models.user import AuthMode, User
 from chronix.services.git.github.github_api import (
     get_today_commits_with_diffs, get_today_repo_stats, get_user_repos)
 from chronix.services.notification import create_notification_service
-from chronix.utils.jwt import decode_jwt_token
+from chronix.utils.misc import decrypt_token
 from chronix.utils.summary import (parse_llm_summary_response,
                                    summarize_all_commits_repo_wise)
 
 router = APIRouter()
 
 
-@router.post("/dev/refresh/daily_stats", tags=["dev"])
 async def fill_daily_stats():
     async with db_manager.get_session() as session:
         notification_service = create_notification_service()
@@ -29,17 +28,14 @@ async def fill_daily_stats():
 
         for user in users:
             try:
-                jwt_payload = (decode_jwt_token(user.access_token or "")
-                               if user.auth_mode == AuthMode.OAUTH else
-                               decode_jwt_token(user.pat_encrypted or ""))
-                if not jwt_payload:
+                token = (decrypt_token(user.access_token or "")
+                         if user.auth_mode == AuthMode.OAUTH else
+                         decrypt_token(user.pat_encrypted or ""))
+                if not token:
                     await notification_service.emit_error(
-                        f"Invalid JWT for user {user.name} {user.id}")
+                        f"Invalid token for user {user.name} {user.id}")
                     continue
-
-                token = user.access_token if user.auth_mode == AuthMode.OAUTH else user.pat_encrypted
                 is_bearer = user.auth_mode == AuthMode.OAUTH
-
                 # Skip if already exists
                 existing_user_stats = await session.scalar(
                     select(UserDailyStats).where(
@@ -122,7 +118,12 @@ async def fill_daily_stats():
                 else:
                     try:
                         repo_summary_text = await summarize_all_commits_repo_wise(
-                            commits_by_repo)
+                            commits_by_repo,
+                            user_name=user.name,
+                            user_id=user.id)
+                        if repo_summary_text.startswith("```json"):
+                            repo_summary_text = repo_summary_text.strip(
+                                "`").strip("json").strip()
                         with open(output_path, "w", encoding="utf-8") as f:
                             f.write(repo_summary_text)
                     except Exception as e:
@@ -140,8 +141,11 @@ async def fill_daily_stats():
                     continue
 
                 for row in repo_stats_rows:
-                    row.summary_text = repos_summary.get(
-                        row.repo_name, "No summary available.")
+                    matched_summary = next(
+                        (v for k, v in repos_summary.items()
+                         if k.split("/")[-1] == row.repo_name),
+                        "No summary available.")
+                    row.summary_text = matched_summary
                     session.add(row)
 
                 user_stats = UserDailyStats(user_id=user.id,
@@ -151,11 +155,17 @@ async def fill_daily_stats():
                 session.add(user_stats)
             except Exception as e:
                 await notification_service.emit_error(
-                    f"Unexpected error for user {user.name}: {e}"
-                )
+                    f"Unexpected error for user {user.name} {user.id}: {e}")
                 continue
 
         try:
             await session.commit()
         except Exception as e:
             await notification_service.emit_error(f"DB Commit Failed: {e}")
+
+
+@router.post("/dev/refresh/daily_stats", tags=["dev"])
+async def dev_refresh_daily_stats(background_tasks: BackgroundTasks):
+    log.info("Starting daily stats refresh")
+    background_tasks.add_task(fill_daily_stats)
+    return {"status": "Daily stats refresh started"}

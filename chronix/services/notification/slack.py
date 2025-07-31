@@ -76,13 +76,21 @@ class SlackNotificationService(NotificationService):
         await self._emit(msg)
 
     async def emit_usages(self,
-                          repo_url: str,
+                          user_id: str,
                           usages: LLMUsage,
-                          request_id: str | None = None,
+                          user_name: str | None = None,
                           purpose: str | None = None):
-        msg = f"📊 Usages: \nSystem Token: {usages.system_token}\nUser Token: {usages.user_token}\nOutput Token: {usages.output_token}\nTotal Token: {usages.total_token}\nLatency: {usages.latency}s\n\nRepo: {repo_url}"  # noqa
-        if request_id:
-            msg += f"\nRequest ID: {request_id}"
+        msg = (f"📊 Usages:\n"
+               f"System Token: {usages.system_token}\n"
+               f"User Token: {usages.user_token}\n"
+               f"Output Token: {usages.output_token}\n"
+               f"Total Token: {usages.total_token}\n"
+               f"Max Token: {usages.max_token}\n"
+               f"Remaining Token: {usages.remaining_token}\n"
+               f"Latency: {usages.latency}s\n\n"
+               f"User ID: {user_id}")
+        if user_name:
+            msg += f"\nUser Name: {user_name}"
         if purpose:
             msg += f"\nPurpose: {purpose}"
         await self._emit(msg)

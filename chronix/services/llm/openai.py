@@ -111,6 +111,7 @@
 #       total_token=total_token,
 #       latency=int(timer_end - timer_start),
 #       llm=self.get_type(),
+#       remaining_token=self.max_tokens - total_token,
 #     )
 
 #     return response, usages

@@ -57,9 +57,9 @@ class NotificationService(abc.ABC):
 
     @abc.abstractmethod
     async def emit_usages(self,
-                          repo_url: str,
+                          user_id: str,
                           usages: LLMUsage,
-                          request_id: str | None = None,
+                          user_name: str | None = None,
                           purpose: str | None = None):
         pass
 

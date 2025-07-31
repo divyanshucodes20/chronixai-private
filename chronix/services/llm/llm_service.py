@@ -25,6 +25,7 @@ class LLMUsage(BaseModel):
     output_token: int
     total_token: int
     latency: int
+    remaining_token: int | None = None
 
 
 class LLMService(abc.ABC):

@@ -53,12 +53,12 @@ class NoopNotificationService(NotificationService):
         log.info("[NOTIFICATION]🚨LLM Error.")
 
     async def emit_usages(self,
-                          repo_url: str,
+                          user_id: str,
                           usages: LLMUsage,
-                          request_id: str | None = None,
+                          user_name: str | None = None,
                           purpose: str | None = None):
         log.info(
-            f"[NOTIFICATION]📊 Usages: \nSystem Token: {usages.system_token}\nUser Token: {usages.user_token}\nOutput Token: {usages.output_token}\nTotal Token: {usages.total_token}\nLatency: {usages.latency}s\n\nRepo: {repo_url}"  # noqa
+            f"[NOTIFICATION]📊 Usages: \nSystem Token: {usages.system_token}\nUser Token: {usages.user_token}\nOutput Token: {usages.output_token}\nTotal Token: {usages.total_token}\nLatency: {usages.latency}s\n\nUser ID: {user_id}\nRemaining Token: {usages.remaining_token}\n\n User Name: {user_name}"  # noqa
         )
 
     async def emit_suggestions_generated(self,
