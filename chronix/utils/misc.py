@@ -7,9 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from chronix.config import ENCRYPTION_KEY
+from chronix.logger import log
 from chronix.models.user import AuthMode, User
 from chronix.services.notification import create_notification_service
-from chronix.logger import log
 
 
 def write_summaries_to_excel(username: str, summaries: dict):

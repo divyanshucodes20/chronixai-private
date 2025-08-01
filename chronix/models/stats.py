@@ -11,6 +11,7 @@ class UserDailyStats(Base, AuditMixin):
     date = Column(Date, primary_key=True)
     summary_text = Column(String, nullable=True)
     suggestions = Column(JSONB, nullable=True)
+    highlights = Column(String, nullable=True)
 
 
 class RepoDailyStats(Base, AuditMixin):
@@ -29,5 +30,5 @@ class RepoDailyStats(Base, AuditMixin):
     files_added = Column(Integer, default=0)
     files_deleted = Column(Integer, default=0)
 
-    summary_text = Column(String,
-                          nullable=True)  # summary -> summary + suggestions
+    summary_text = Column(String, nullable=True)
+    highlights = Column(String, nullable=True)

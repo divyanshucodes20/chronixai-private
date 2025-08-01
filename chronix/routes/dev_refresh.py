@@ -100,8 +100,8 @@ async def fill_daily_stats():
                         })
                     except Exception as e:
                         await notification_service.emit_error(
-                            f"Failed to fetch stats for {full_name}: {e} {user.id} {user.name}"
-                        )
+                            f"Failed to fetch stats for {full_name}: {e} "
+                            f"{user.id} {user.name}")
                         continue
 
                 if not any(commits_by_repo.values()):
@@ -113,6 +113,8 @@ async def fill_daily_stats():
                 if os.path.exists(output_path):
                     with open(output_path, encoding="utf-8") as f:
                         repo_summary_text = f.read()
+                    log.info(
+                        f"Using cached summary for user {user.name} {user.id}")
                 else:
                     try:
                         repo_summary_text = await summarize_all_commits_repo_wise(
@@ -130,7 +132,7 @@ async def fill_daily_stats():
                         continue
 
                 try:
-                    user_summary, repos_summary, suggestions = parse_llm_summary_response(
+                    user_summary, repos_summary, suggestions, highlights = parse_llm_summary_response(
                         repo_summary_text)
                 except Exception as e:
                     await notification_service.emit_error(
@@ -149,6 +151,8 @@ async def fill_daily_stats():
                             repo_full_name=repo_meta["full_name"],
                             repo_url=repo_meta["repo_url"],
                             date=date.today(),
+                            highlights=highlights.get(repo_meta["full_name"],
+                                                      ""),
                             summary_text=matched_summary,
                             **repo_meta["stats"])
                         session.add(row)
@@ -160,7 +164,9 @@ async def fill_daily_stats():
                 user_stats = UserDailyStats(user_id=user.id,
                                             date=date.today(),
                                             summary_text=user_summary,
-                                            suggestions=suggestions)
+                                            suggestions=suggestions,
+                                            highlights=highlights.get(
+                                                "user", ""))
                 session.add(user_stats)
                 await notification_service.emit(
                     f"Daily stats updated for user {user.name} {user.id}")

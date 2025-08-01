@@ -1,7 +1,3 @@
-You are an AI developer assistant. Summarize today's GitHub activity **in strict JSON format** with the following structure:
-
-Provide summaries for each repo using **exact repo names shown below**. Do not rename or generalize them.
-
 Repositories and commits:
 {% for repo, commits in commits_by_repo.items() %}
 ### {{ repo }}
@@ -9,21 +5,3 @@ Repositories and commits:
 - {{ commit["message"] }}
 {% endfor %}
 {% endfor %}
-
-Now generate a JSON like this(start with bracket only not backticks):
-
-
-{
-  "user_summary": "<a high-level overview of today's work>",
-  "repo_summary": {
-    {% for repo, commits in commits_by_repo.items() %}
-    "{{ repo }}": "<summary of work in {{ repo }}>",
-    {% endfor %}
-  },
-  "suggestions": [
-    {
-      "message": "<actionable suggestion>",
-      "level": "high|medium|low"
-    }
-  ]
-}

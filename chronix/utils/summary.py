@@ -49,9 +49,11 @@ import json
 
 
 def parse_llm_summary_response(
-        llm_response: str) -> tuple[str, dict[str, str], list[dict]]:
+    llm_response: str
+) -> tuple[str, dict[str, str], list[dict], dict[str, str]]:
     parsed = json.loads(llm_response)
     user_summary = parsed.get("user_summary", "")
     repo_summary = parsed.get("repo_summary", {})
     suggestions = parsed.get("suggestions", [])
-    return user_summary, repo_summary, suggestions
+    highlights = parsed.get("highlights", {})
+    return user_summary, repo_summary, suggestions, highlights
