@@ -1,0 +1,91 @@
+from datetime import date as date_type
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from chronix.models import RepoDailyStats, UserDailyStats
+from chronix.models.db import db_manager
+from chronix.utils.auth import get_current_user
+
+
+class UserStatsQuery(BaseModel):
+    user_id: str
+    date: date_type
+
+
+class UserStatsResponse(BaseModel):
+    user_id: str
+    date: date_type
+    total_commits: int
+    lines_added: int
+    lines_deleted: int
+    files_modified: int
+    summary: str | None
+    highlights: list[str] | None
+    suggestions: dict | None
+    tomorrow_suggestions: list[str] | None
+
+
+router = APIRouter()
+
+
+@router.get("/user/stats", response_model=UserStatsResponse)
+async def get_user_stats(
+        user_id: str = Query(...),
+        date: date_type = Query(...),
+        current_user=Depends(get_current_user),
+):
+    if current_user.id != user_id:
+        raise HTTPException(status_code=403,
+                            detail="Unauthorized access to user stats")
+
+    async with db_manager.get_session() as session:
+        repo_stmt = select(RepoDailyStats).where(
+            RepoDailyStats.user_id == user_id, RepoDailyStats.date == date)
+        repo_result = await session.execute(repo_stmt)
+        repo_stats = repo_result.scalars().all()
+
+        if not repo_stats:
+            return UserStatsResponse(user_id=user_id,
+                                     date=date,
+                                     total_commits=0,
+                                     lines_added=0,
+                                     lines_deleted=0,
+                                     files_modified=0,
+                                     summary=None,
+                                     highlights=None,
+                                     suggestions=None,
+                                     tomorrow_suggestions=None)
+
+        total_commits = sum(r.commits for r in repo_stats)
+        lines_added = sum(r.lines_added for r in repo_stats)
+        lines_deleted = sum(r.lines_deleted for r in repo_stats)
+        files_modified = sum(r.files_changed for r in repo_stats)
+        files_modified += sum(r.files_added for r in repo_stats)
+        files_modified += sum(r.files_deleted for r in repo_stats)
+
+        user_stmt = select(UserDailyStats).where(
+            UserDailyStats.user_id == user_id, UserDailyStats.date == date)
+        user_result = await session.execute(user_stmt)
+        user_stats = user_result.scalar_one_or_none()
+        tomorrow_suggestions_full = user_stats.tomorrow_suggestions if user_stats else None
+        tomorrow_suggestions = None
+        if user_stats and tomorrow_suggestions_full:
+            tomorrow_suggestions = tomorrow_suggestions_full.split(", ")
+        highlights = None
+        if user_stats and user_stats.highlights:
+            highlights = user_stats.highlights.split(", ")
+
+        return UserStatsResponse(
+            user_id=user_id,
+            date=date,
+            total_commits=total_commits,
+            lines_added=lines_added,
+            lines_deleted=lines_deleted,
+            files_modified=files_modified,
+            summary=user_stats.summary_text if user_stats else None,
+            highlights=highlights,
+            suggestions=user_stats.suggestions if user_stats else None,
+            tomorrow_suggestions=(tomorrow_suggestions),
+        )

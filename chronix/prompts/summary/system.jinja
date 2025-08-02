@@ -11,6 +11,7 @@ Your response must be a JSON object with:
 - "highlights": an object with:
   - "user": comma-separated list of overall highlights.
   - Each repo name as a key, with its own comma-separated highlights.
+- "tomorrow_suggestions": a list of specific tasks or areas to focus on tomorrow, each as a string without commas (since they will be processed comma-separated in frontend).
 
 The structure must be:
 
@@ -30,5 +31,10 @@ The structure must be:
     "user": "highlight 1, highlight 2",
     "repo-1": "highlight a, highlight b",
     "repo-2": "highlight x, highlight y"
-  }
+  },
+  "tomorrow_suggestions": [
+    "task1",
+    "task2",
+    "task3"
+  ]
 }

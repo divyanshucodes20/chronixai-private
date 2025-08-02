@@ -9,7 +9,8 @@ from chronix.models.db import db_manager
 from chronix.models.stats import RepoDailyStats, UserDailyStats
 from chronix.models.user import AuthMode, User
 from chronix.services.git.github.github_api import (
-    get_today_commits_with_diffs, get_today_repo_stats, get_user_repos)
+    get_today_commits_with_diffs, get_today_repo_stats, get_user,
+    get_user_email, get_user_repos)
 from chronix.services.notification import create_notification_service
 from chronix.utils.misc import decrypt_token
 from chronix.utils.summary import (parse_llm_summary_response,
@@ -132,7 +133,7 @@ async def fill_daily_stats():
                         continue
 
                 try:
-                    user_summary, repos_summary, suggestions, highlights = parse_llm_summary_response(
+                    user_summary, repos_summary, suggestions, highlights, tomorrow_suggestions = parse_llm_summary_response(
                         repo_summary_text)
                 except Exception as e:
                     await notification_service.emit_error(
@@ -161,12 +162,13 @@ async def fill_daily_stats():
                             f"Skipping repo {repo_meta['repo_name']} for user {user.name} due to missing LLM summary"
                         )
 
-                user_stats = UserDailyStats(user_id=user.id,
-                                            date=date.today(),
-                                            summary_text=user_summary,
-                                            suggestions=suggestions,
-                                            highlights=highlights.get(
-                                                "user", ""))
+                user_stats = UserDailyStats(
+                    user_id=user.id,
+                    date=date.today(),
+                    summary_text=user_summary,
+                    suggestions=suggestions,
+                    highlights=highlights.get("user", ""),
+                    tomorrow_suggestions=tomorrow_suggestions)
                 session.add(user_stats)
                 await notification_service.emit(
                     f"Daily stats updated for user {user.name} {user.id}")
@@ -181,8 +183,115 @@ async def fill_daily_stats():
             await notification_service.emit_error(f"DB Commit Failed: {e}")
 
 
-@router.post("/dev/refresh/daily_stats", tags=["dev"])
+@router.get("/dev/refresh/daily_stats", tags=["dev"])
 async def dev_refresh_daily_stats(background_tasks: BackgroundTasks):
     log.info("Starting daily stats refresh")
     background_tasks.add_task(fill_daily_stats)
     return {"status": "Daily stats refresh started"}
+
+
+async def fill_user_data():
+    """Update user data if any of the tracked fields have changed"""
+    async with db_manager.get_session() as session:
+        notification_service = create_notification_service()
+        stmt = select(User).where(
+            User.auth_mode.in_([AuthMode.OAUTH, AuthMode.PAT]))
+        result = await session.execute(stmt)
+        users = result.scalars().all()
+
+        updated_users = 0
+        for user in users:
+            try:
+                token = (decrypt_token(user.access_token or "")
+                         if user.auth_mode == AuthMode.OAUTH else
+                         decrypt_token(user.pat_encrypted or ""))
+                if not token:
+                    await notification_service.emit_error(
+                        f"Invalid token for user {user.name} {user.id}")
+                    continue
+
+                is_bearer = user.auth_mode == AuthMode.OAUTH
+                try:
+                    github_user = get_user(token, is_bearer)
+                    if not github_user.get("id"):
+                        await notification_service.emit_error(
+                            f"Failed to fetch GitHub user data for {user.name} {user.id}"
+                        )
+                        continue
+
+                    github_email = get_user_email(token, is_bearer)
+                    new_no_of_repos = github_user.get(
+                        "public_repos", 0) + github_user.get(
+                            "total_private_repos", 0)
+                    new_values = {
+                        "github_id": github_user["id"],
+                        "username": github_user["login"],
+                        "name": github_user.get("name", github_user["login"]),
+                        "avatar_url": github_user.get("avatar_url", ""),
+                        "email": github_email,
+                        "followers": github_user.get("followers", 0),
+                        "no_of_repos": new_no_of_repos
+                    }
+                    changes = {}
+                    current_values = {
+                        "github_id": user.github_id,
+                        "username": user.username,
+                        "name": user.name,
+                        "avatar_url": user.avatar_url,
+                        "email": user.email,
+                        "followers": user.followers,
+                        "no_of_repos": user.no_of_repos
+                    }
+
+                    for field, new_value in new_values.items():
+                        if current_values[field] != new_value:
+                            changes[field] = {
+                                "old": current_values[field],
+                                "new": new_value
+                            }
+                    if changes:
+                        for field, change in changes.items():
+                            setattr(user, field, change["new"])
+
+                        updated_users += 1
+                        log.info(
+                            f"Updated user {user.name} {user.id} with changes: {list(changes.keys())}"
+                        )
+                        await notification_service.emit(
+                            f"User data updated for {user.name} {user.id}. Changed fields: {list(changes.keys())}"
+                        )
+                    else:
+                        log.info(
+                            f"No changes detected for user {user.name} {user.id}"
+                        )
+
+                except Exception as e:
+                    await notification_service.emit_error(
+                        f"Failed to fetch or process GitHub data for user {user.name} {user.id}: {e}"
+                    )
+                    continue
+
+            except Exception as e:
+                await notification_service.emit_error(
+                    f"Unexpected error processing user {user.name} {user.id}: {e}"
+                )
+                continue
+
+        try:
+            await session.commit()
+            log.info(
+                f"User data refresh completed. Updated {updated_users} users.")
+            await notification_service.emit(
+                f"User data refresh completed successfully. Updated {updated_users} users."
+            )
+        except Exception as e:
+            await notification_service.emit_error(
+                f"Failed to commit user data changes: {e}")
+            raise
+
+
+@router.get("/dev/refresh/user", tags=["user"])
+async def dev_refresh_user(background_tasks: BackgroundTasks):
+    log.info("Starting user refresh")
+    background_tasks.add_task(fill_user_data)
+    return {"status": "User refresh started"}

@@ -12,6 +12,7 @@ class UserDailyStats(Base, AuditMixin):
     summary_text = Column(String, nullable=True)
     suggestions = Column(JSONB, nullable=True)
     highlights = Column(String, nullable=True)
+    tomorrow_suggestions = Column(String, nullable=True)
 
 
 class RepoDailyStats(Base, AuditMixin):
