@@ -168,7 +168,9 @@ async def fill_daily_stats():
                     summary_text=user_summary,
                     suggestions=suggestions,
                     highlights=highlights.get("user", ""),
-                    tomorrow_suggestions=tomorrow_suggestions)
+                    tomorrow_suggestions=", ".join(tomorrow_suggestions)
+                    if isinstance(tomorrow_suggestions,
+                                  list) else tomorrow_suggestions)
                 session.add(user_stats)
                 await notification_service.emit(
                     f"Daily stats updated for user {user.name} {user.id}")

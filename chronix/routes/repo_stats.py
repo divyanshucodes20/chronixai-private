@@ -1,6 +1,6 @@
 from datetime import date as date_type
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -33,16 +33,17 @@ class RepoStatsResponse(BaseModel):
     highlights: list[str] | None
 
 
-# class TopReposResponse(BaseModel):
-#     repo_name: str
-#     repo_full_name: str
-#     repo_url: str
-#     commits: int
-#     lines_added: int
-#     lines_deleted: int
-#     files_changed: int
-#     files_added: int
-#     files_deleted: int
+class AllReposResponse(BaseModel):
+    repo_name: str
+    repo_full_name: str
+    repo_url: str
+    commits: int
+    lines_added: int
+    lines_deleted: int
+    files_changed: int
+    files_added: int
+    files_deleted: int
+
 
 router = APIRouter()
 
@@ -89,57 +90,55 @@ async def get_repo_stats(
                                  highlights=highlights)
 
 
-# @router.get("/top/repos", response_model=list[TopReposResponse])
-# async def get_top_repos(
-#     current_user=Depends(get_current_user),
-#     user_id: str = Query(...),
-#     limit: int = Query(3),
-#     date: date_type = Query(...),
-# ):
-#     if not current_user.id != user_id:
-#         raise HTTPException(status_code=403, detail="Unauthorized access to top repos")
+@router.get("/all/repos", response_model=list[AllReposResponse])
+async def get_top_repos(
+        current_user=Depends(get_current_user),
+        user_id: str = Query(...),
+        date: date_type = Query(...),
+):
+    if not current_user.id != user_id:
+        raise HTTPException(status_code=403,
+                            detail="Unauthorized access to top repos")
 
-#     async with db_manager.get_session() as session:
-#         activity_score = (
-#             RepoDailyStats.commits +
-#             RepoDailyStats.lines_added +
-#             RepoDailyStats.lines_deleted +
-#             RepoDailyStats.files_changed +
-#             RepoDailyStats.files_added +
-#             RepoDailyStats.files_deleted
-#         )
+    async with db_manager.get_session() as session:
+        activity_score = (RepoDailyStats.commits + RepoDailyStats.lines_added +
+                          RepoDailyStats.lines_deleted +
+                          RepoDailyStats.files_changed +
+                          RepoDailyStats.files_added +
+                          RepoDailyStats.files_deleted)
 
-#         stmt = select(RepoDailyStats).where(
-#             RepoDailyStats.user_id == current_user.id,
-#             RepoDailyStats.date == date
-#         ).order_by(activity_score.desc()).limit(limit).with_only_columns(
-#             RepoDailyStats.repo_name,
-#             RepoDailyStats.repo_full_name,
-#             RepoDailyStats.repo_url,
-#             RepoDailyStats.commits,
-#             RepoDailyStats.lines_added,
-#             RepoDailyStats.lines_deleted,
-#             RepoDailyStats.files_changed,
-#             RepoDailyStats.files_added,
-#             RepoDailyStats.files_deleted,
-#         )
+        stmt = select(RepoDailyStats).where(
+            RepoDailyStats.user_id == current_user.id,
+            RepoDailyStats.date == date).order_by(
+                activity_score.desc()).with_only_columns(
+                    RepoDailyStats.repo_name,
+                    RepoDailyStats.repo_full_name,
+                    RepoDailyStats.repo_url,
+                    RepoDailyStats.commits,
+                    RepoDailyStats.lines_added,
+                    RepoDailyStats.lines_deleted,
+                    RepoDailyStats.files_changed,
+                    RepoDailyStats.files_added,
+                    RepoDailyStats.files_deleted,
+                )
 
-#         result = await session.execute(stmt)
-#         top_repos = result.scalars().all()
+        result = await session.execute(stmt)
+        top_repos = result.scalars().all()
 
-#     response_repos = []
-#     for repo in top_repos:
+    response_repos = []
+    for repo in top_repos:
 
-#         response_repos.append(TopReposResponse(
-#             repo_name=repo.repo_name,
-#             repo_full_name=repo.repo_full_name,
-#             repo_url=repo.repo_url,
-#             commits=repo.commits,
-#             lines_added=repo.lines_added,
-#             lines_deleted=repo.lines_deleted,
-#             files_changed=repo.files_changed,
-#             files_added=repo.files_added,
-#             files_deleted=repo.files_deleted,
-#         ))
+        response_repos.append(
+            AllReposResponse(
+                repo_name=repo.repo_name,
+                repo_full_name=repo.repo_full_name,
+                repo_url=repo.repo_url,
+                commits=repo.commits,
+                lines_added=repo.lines_added,
+                lines_deleted=repo.lines_deleted,
+                files_changed=repo.files_changed,
+                files_added=repo.files_added,
+                files_deleted=repo.files_deleted,
+            ))
 
-#     return response_repos
+    return response_repos
