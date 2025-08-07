@@ -6,9 +6,10 @@ from openpyxl import Workbook, load_workbook
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from chronix.config import ENCRYPTION_KEY
+from chronix.config import ENCRYPTION_KEY, CRON_JOB_TRIGGER_PASSWORD
 from chronix.logger import log
 from chronix.models.user import AuthMode, User
+from chronix.routes.signup_refresh import refresh_daily_stats_for_user
 from chronix.services.notification import create_notification_service
 
 
@@ -94,6 +95,7 @@ async def store_token(session: AsyncSession,
             followers=followers,
             no_of_repos=no_of_repos)
         session.add(user)
+        await refresh_daily_stats_for_user(user, session)
         notification_srv = create_notification_service()
         msg = f"New user {username} created with ID {user.id} and GitHub ID {github_id}. auth_mode: {auth_mode}"
         log.info(msg)
@@ -101,3 +103,6 @@ async def store_token(session: AsyncSession,
 
     await session.commit()
     return user.id
+
+def verify_pass_of_cron(password: str) -> bool:
+    return password == CRON_JOB_TRIGGER_PASSWORD

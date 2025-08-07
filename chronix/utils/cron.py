@@ -12,11 +12,11 @@ def start_cron_jobs():
 
     log.info("Starting scheduled jobs for daily stats and user data refresh")
     scheduler.add_job(fill_daily_stats,
-                      CronTrigger(hour=0, minute=0),
-                      name="Daily Stats Filler")
+                      CronTrigger(hour=23, minute=0),
+                      name="Daily Stats Filler") # Runs daily at 11:00 PM
     scheduler.add_job(fill_user_data,
-                      CronTrigger(hour=1, minute=0),
-                      name="User Data Refresher")
+                      CronTrigger(hour=22, minute=0),
+                      name="User Data Refresher") # Runs daily at 10:00 PM
 
     scheduler.start()
     atexit.register(lambda: scheduler.shutdown())

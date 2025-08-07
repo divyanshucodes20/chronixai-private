@@ -69,7 +69,21 @@ async def get_repo_stats(
         repo_stats = result.scalar_one_or_none()
 
         if not repo_stats:
-            raise HTTPException(status_code=404, detail="Repo stats not found")
+            return RepoStatsResponse(
+                user_id=user_id,
+                repo_name=repo_stats_query.repo_full_name.split("/")[-1],
+                repo_full_name=repo_full_name,
+                repo_url=repo_url,
+                date=date,
+                commits=0,
+                lines_added=0,
+                lines_deleted=0,
+                files_changed=0,
+                files_added=0,
+                files_deleted=0,
+                summary_text=None,
+                highlights=None
+            )
 
         highlights = None
         if repo_stats.highlights:
@@ -124,6 +138,19 @@ async def get_top_repos(
 
         result = await session.execute(stmt)
         top_repos = result.scalars().all()
+    
+    if not top_repos:
+        return AllReposResponse(
+            repo_name="",
+            repo_full_name="",
+            repo_url="",
+            commits=0,
+            lines_added=0,
+            lines_deleted=0,
+            files_changed=0,
+            files_added=0,
+            files_deleted=0,
+        )
 
     response_repos = []
     for repo in top_repos:

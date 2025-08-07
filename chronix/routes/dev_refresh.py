@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import select
 
 from chronix.logger import log
@@ -6,7 +6,7 @@ from chronix.models.db import db_manager
 from chronix.models.user import AuthMode, User
 from chronix.services.git.github.github_api import get_user, get_user_email
 from chronix.services.notification import create_notification_service
-from chronix.utils.misc import decrypt_token
+from chronix.utils.misc import decrypt_token, verify_pass_of_cron
 from chronix.utils.refresh import fill_daily_stats_for_user
 
 router = APIRouter()
@@ -32,8 +32,11 @@ async def fill_daily_stats():
             log.exception(f"DB Commit Failed: {e}")
 
 
-@router.get("/dev/refresh/daily_stats", tags=["dev"])
-async def dev_refresh_daily_stats(background_tasks: BackgroundTasks):
+@router.post("/dev/refresh/daily_stats", tags=["dev"])
+async def dev_refresh_daily_stats(background_tasks: BackgroundTasks, password: str):
+    if not verify_pass_of_cron(password):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
     log.info("Starting daily stats refresh")
     background_tasks.add_task(fill_daily_stats)
     return {"status": "Daily stats refresh started"}
@@ -140,7 +143,9 @@ async def fill_user_data():
 
 
 @router.get("/dev/refresh/user", tags=["user"])
-async def dev_refresh_user(background_tasks: BackgroundTasks):
+async def dev_refresh_user(background_tasks: BackgroundTasks, password: str):
     log.info("Starting user refresh")
+    if not verify_pass_of_cron(password):
+        return HTTPException(status_code=401, detail="Unauthorized")
     background_tasks.add_task(fill_user_data)
     return {"status": "User refresh started"}

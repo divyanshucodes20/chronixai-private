@@ -4,12 +4,24 @@ from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.services.notification import create_notification_service
 from chronix.utils.auth import get_current_user
+from chronix.utils.misc import verify_pass_of_cron
 from chronix.utils.refresh import fill_daily_stats_for_user
 
 router = APIRouter()
 
 
-@router.get("/dev/collect/daily_stats/{user_id}", tags=["dev"])
+@router.post("/dev/collect/daily_stats/{user_id}", tags=["dev"])
+async def collect_daily_stats_for_user(user_id: str,
+                                       background_tasks: BackgroundTasks,
+                                       password: str = None):
+
+   if not verify_pass_of_cron(password):
+       raise HTTPException(status_code=401, detail="Unauthorized")
+
+   background_tasks.add_task(fill_daily_stats_for_user, user_id)
+   return {"status": f"Daily stats collection started for user {user_id}"}
+
+
 async def refresh_daily_stats_for_user(user_id: str,
                                        background_tasks: BackgroundTasks,
                                        user=Depends(get_current_user)):
