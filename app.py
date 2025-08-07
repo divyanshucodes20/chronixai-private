@@ -11,6 +11,7 @@ from chronix.routes.auth import router as auth_router
 from chronix.routes.dev_dashboard import router as dev_dashboard_router
 from chronix.routes.dev_refresh import router as dev_refresh_router
 from chronix.routes.repo_stats import router as repo_stats_router
+from chronix.utils.cron import start_cron_jobs
 
 
 def create_app():
@@ -20,6 +21,8 @@ def create_app():
         if DB_URI_ASYNC:
             log.info("Initializing db_manager")
             db_manager.init(DB_URI_ASYNC)
+
+        start_cron_jobs()
         yield
 
     app = FastAPI(lifespan=lifespan, default_response_class=ORJSONResponse)
