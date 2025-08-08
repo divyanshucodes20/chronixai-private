@@ -1,7 +1,7 @@
 from fastapi import HTTPException, Request, status
 from sqlalchemy import select
 
-from chronix.config import TOKEN_KEY
+from chronix.config import CRON_JOB_TRIGGER_PASSWORD, TOKEN_KEY
 from chronix.models.db import db_manager
 from chronix.models.user import User
 from chronix.utils.jwt import decode_jwt_token
@@ -28,3 +28,7 @@ async def get_current_user(request: Request) -> User:
                                 detail="Unauthorized")
 
         return user
+
+
+def verify_pass_of_cron(password: str) -> bool:
+    return password == CRON_JOB_TRIGGER_PASSWORD

@@ -1,16 +1,15 @@
 import os
 from datetime import datetime
 
-from cryptography.fernet import Fernet
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from chronix.config import ENCRYPTION_KEY, CRON_JOB_TRIGGER_PASSWORD
 from chronix.logger import log
 from chronix.models.user import AuthMode, User
 from chronix.routes.signup_refresh import refresh_daily_stats_for_user
 from chronix.services.notification import create_notification_service
+from chronix.utils.security import encrypt_token
 
 
 def write_summaries_to_excel(username: str, summaries: dict):
@@ -38,17 +37,6 @@ def write_summaries_to_excel(username: str, summaries: dict):
 
     wb.save(filename)
     print(f"[✓] Summaries saved to {filename}")
-
-
-f = Fernet(ENCRYPTION_KEY)
-
-
-def encrypt_token(token: str) -> str:
-    return f.encrypt(token.encode()).decode()
-
-
-def decrypt_token(token: str) -> str:
-    return f.decrypt(token.encode()).decode()
 
 
 async def store_token(session: AsyncSession,
@@ -103,6 +91,3 @@ async def store_token(session: AsyncSession,
 
     await session.commit()
     return user.id
-
-def verify_pass_of_cron(password: str) -> bool:
-    return password == CRON_JOB_TRIGGER_PASSWORD

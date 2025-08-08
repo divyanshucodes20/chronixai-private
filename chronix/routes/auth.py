@@ -114,7 +114,13 @@ async def oauth_callback(request: Request):
 @router.post("/logout")
 def logout():
     response = JSONResponse({"message": "Logged out Successfully"})
-    response.delete_cookie(TOKEN_KEY)
+    response.delete_cookie(
+        key=TOKEN_KEY,
+        httponly=True,
+        secure=True,
+        samesite="Lax",
+        domain="localhost"  # Make sure this matches your frontend's domain
+    )
     return response
 
 

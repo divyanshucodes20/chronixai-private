@@ -9,7 +9,7 @@ from chronix.models.user import AuthMode, User
 from chronix.services.git.github.github_api import (
     get_today_commits_with_diffs, get_today_repo_stats, get_user_repos)
 from chronix.services.notification import create_notification_service
-from chronix.utils.misc import decrypt_token
+from chronix.utils.security import decrypt_token
 from chronix.utils.summary import (parse_llm_summary_response,
                                    summarize_all_commits_repo_wise)
 

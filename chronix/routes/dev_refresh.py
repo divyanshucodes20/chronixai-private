@@ -6,8 +6,9 @@ from chronix.models.db import db_manager
 from chronix.models.user import AuthMode, User
 from chronix.services.git.github.github_api import get_user, get_user_email
 from chronix.services.notification import create_notification_service
-from chronix.utils.misc import decrypt_token, verify_pass_of_cron
+from chronix.utils.auth import verify_pass_of_cron
 from chronix.utils.refresh import fill_daily_stats_for_user
+from chronix.utils.security import decrypt_token
 
 router = APIRouter()
 
@@ -33,7 +34,8 @@ async def fill_daily_stats():
 
 
 @router.post("/dev/refresh/daily_stats", tags=["dev"])
-async def dev_refresh_daily_stats(background_tasks: BackgroundTasks, password: str):
+async def dev_refresh_daily_stats(background_tasks: BackgroundTasks,
+                                  password: str):
     if not verify_pass_of_cron(password):
         raise HTTPException(status_code=401, detail="Unauthorized")
 

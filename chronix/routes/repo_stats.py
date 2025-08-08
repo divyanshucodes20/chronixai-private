@@ -82,8 +82,7 @@ async def get_repo_stats(
                 files_added=0,
                 files_deleted=0,
                 summary_text=None,
-                highlights=None
-            )
+                highlights=None)
 
         highlights = None
         if repo_stats.highlights:
@@ -110,7 +109,7 @@ async def get_top_repos(
         user_id: str = Query(...),
         date: date_type = Query(...),
 ):
-    if not current_user.id != user_id:
+    if current_user.id != user_id:
         raise HTTPException(status_code=403,
                             detail="Unauthorized access to top repos")
 
@@ -138,7 +137,7 @@ async def get_top_repos(
 
         result = await session.execute(stmt)
         top_repos = result.scalars().all()
-    
+
     if not top_repos:
         return AllReposResponse(
             repo_name="",
