@@ -136,21 +136,10 @@ async def get_top_repos(
                 )
 
         result = await session.execute(stmt)
-        top_repos = result.scalars().all()
+        top_repos = result.all()
 
     if not top_repos:
-        return AllReposResponse(
-            repo_name="",
-            repo_full_name="",
-            repo_url="",
-            commits=0,
-            lines_added=0,
-            lines_deleted=0,
-            files_changed=0,
-            files_added=0,
-            files_deleted=0,
-        )
-
+        return []
     response_repos = []
     for repo in top_repos:
 

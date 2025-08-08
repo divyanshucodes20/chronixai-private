@@ -23,7 +23,7 @@ class UserStatsResponse(BaseModel):
     files_modified: int
     summary: str | None
     highlights: list[str] | None
-    suggestions: dict | None
+    suggestions: list[dict] | None
     tomorrow_suggestions: list[str] | None
 
 

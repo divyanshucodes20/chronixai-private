@@ -139,5 +139,6 @@ async def get_user_profile(request: Request):
         "avatar_url": user.avatar_url,
         "followers": user.followers,
         "auth_mode": user.auth_mode,
-        "no_of_repos": user.no_of_repos
+        "no_of_repos": user.no_of_repos,
+        "created_at": user.created_at
     }
