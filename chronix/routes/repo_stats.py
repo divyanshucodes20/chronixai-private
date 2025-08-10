@@ -9,13 +9,6 @@ from chronix.models.stats import RepoDailyStats
 from chronix.utils.auth import get_current_user
 
 
-class RepoStatsQuery(BaseModel):
-    user_id: str
-    repo_full_name: str
-    date: date_type
-    repo_url: str
-
-
 class RepoStatsResponse(BaseModel):
     user_id: str
     repo_name: str
@@ -50,13 +43,12 @@ router = APIRouter()
 
 @router.get("/repo/stats", response_model=RepoStatsResponse)
 async def get_repo_stats(
-        repo_stats_query: RepoStatsQuery,
+        user_id: str = Query(...),
+        repo_full_name: str = Query(...),
+        date: date_type = Query(...),
+        repo_url: str = Query(...),
         current_user=Depends(get_current_user),
 ):
-    user_id = repo_stats_query.user_id
-    repo_full_name = repo_stats_query.repo_full_name
-    date = repo_stats_query.date
-    repo_url = repo_stats_query.repo_url
     if current_user.id != user_id:
         raise HTTPException(status_code=403,
                             detail="Unauthorized access to repo stats")
@@ -69,20 +61,19 @@ async def get_repo_stats(
         repo_stats = result.scalar_one_or_none()
 
         if not repo_stats:
-            return RepoStatsResponse(
-                user_id=user_id,
-                repo_name=repo_stats_query.repo_full_name.split("/")[-1],
-                repo_full_name=repo_full_name,
-                repo_url=repo_url,
-                date=date,
-                commits=0,
-                lines_added=0,
-                lines_deleted=0,
-                files_changed=0,
-                files_added=0,
-                files_deleted=0,
-                summary_text=None,
-                highlights=None)
+            return RepoStatsResponse(user_id=user_id,
+                                     repo_name=repo_full_name.split("/")[-1],
+                                     repo_full_name=repo_full_name,
+                                     repo_url=repo_url,
+                                     date=date,
+                                     commits=0,
+                                     lines_added=0,
+                                     lines_deleted=0,
+                                     files_changed=0,
+                                     files_added=0,
+                                     files_deleted=0,
+                                     summary_text=None,
+                                     highlights=None)
 
         highlights = None
         if repo_stats.highlights:
