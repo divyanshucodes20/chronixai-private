@@ -12,6 +12,10 @@ from chronix.utils.misc import store_token
 
 router = APIRouter()
 
+@router.get("/")
+def read_root():
+    return {"message": "Welcome to the Chronix AI"}
+
 
 @router.get("/login")
 def login_redirect():
