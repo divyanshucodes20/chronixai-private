@@ -43,6 +43,7 @@ async def login_with_pat(request: Request):
                                     avatar_url=user.get("avatar_url", ""),
                                     followers=user.get("followers", 0),
                                     no_of_repos=no_of_repos)
+
         jwt_token = create_jwt_token({
             "user_id": user_id,
             "github_id": user["id"],
@@ -50,18 +51,14 @@ async def login_with_pat(request: Request):
             "auth_mode": "PAT"
         })
 
-        response = JSONResponse({
-            "message": "Authenticated successfully",
-        })
-        response.set_cookie(
-            key=TOKEN_KEY,
-            value=jwt_token,
-            httponly=True,  # prevents JS access
-            secure=False,  # set to True in production
-            samesite="Lax",
-            domain="localhost",  # avoid CSRF
-            max_age=2592000  # 1 month
-        )
+        response = JSONResponse({"message": "Authenticated successfully"})
+        response.set_cookie(key=TOKEN_KEY,
+                            value=jwt_token,
+                            httponly=True,
+                            secure=True,
+                            samesite="Lax",
+                            domain="chronixai.dev",
+                            max_age=2592000)
         return response
 
 
@@ -98,29 +95,26 @@ async def oauth_callback(request: Request):
             "username": user["login"],
             "auth_mode": "OAUTH"
         })
+
         response = RedirectResponse(url=CLIENT_URL + "/dashboard")
-        response.set_cookie(
-            key=TOKEN_KEY,
-            value=jwt_token,
-            httponly=True,  # prevents JS access
-            secure=True,  # set to True in production
-            samesite="Lax",
-            domain="localhost",  # avoid CSRF
-            max_age=2592000  # 1 month
-        )
+        response.set_cookie(key=TOKEN_KEY,
+                            value=jwt_token,
+                            httponly=True,
+                            secure=True,
+                            samesite="Lax",
+                            domain="chronixai.dev",
+                            max_age=2592000)
         return response
 
 
 @router.post("/logout")
 def logout():
     response = JSONResponse({"message": "Logged out Successfully"})
-    response.delete_cookie(
-        key=TOKEN_KEY,
-        httponly=True,
-        secure=True,
-        samesite="Lax",
-        domain="localhost"  # Make sure this matches your frontend's domain
-    )
+    response.delete_cookie(key=TOKEN_KEY,
+                           httponly=True,
+                           secure=True,
+                           samesite="Lax",
+                           domain="chronixai.dev")
     return response
 
 

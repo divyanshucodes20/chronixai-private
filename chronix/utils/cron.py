@@ -6,7 +6,6 @@
 # from chronix.logger import log
 # from chronix.routes.dev_refresh import fill_daily_stats, fill_user_data
 
-
 # def start_cron_jobs():
 #     scheduler = AsyncIOScheduler()
 
