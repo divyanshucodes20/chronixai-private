@@ -3,6 +3,7 @@ from datetime import datetime
 import requests
 
 from chronix.config import GITHUB_API_URL
+from chronix.logger import log
 
 
 def get_auth_headers(token: str, is_bearer: bool = True) -> dict:
@@ -44,10 +45,10 @@ def get_today_commits(token, full_repo_name, is_bearer=True):
     response = requests.get(url, headers=headers)
 
     if response.status_code != 200:
-        print(
+        log.info(
             f"[ERROR] Failed to fetch commits: {response.status_code} {response.text}"
         )
-        print(f"URL tried: {url}")
+        log.info(f"URL tried: {url}")
 
     response.raise_for_status()
     return response.json()
@@ -83,7 +84,7 @@ def get_today_commits_with_diffs(token,
         detail_response = requests.get(detail_url, headers=headers)
 
         if detail_response.status_code != 200:
-            print(f"[WARNING] Failed to fetch commit detail: {sha}")
+            log.info(f"[WARNING] Failed to fetch commit detail: {sha}")
             continue
 
         detail_data = detail_response.json()
@@ -137,7 +138,7 @@ def get_today_repo_stats(token,
         detail_url = f"https://api.github.com/repos/{full_repo_name}/commits/{sha}"
         detail_response = requests.get(detail_url, headers=headers)
         if detail_response.status_code != 200:
-            print(f"[WARNING] Failed to fetch commit detail: {sha}")
+            log.info(f"[WARNING] Failed to fetch commit detail: {sha}")
             continue
 
         detail_data = detail_response.json()

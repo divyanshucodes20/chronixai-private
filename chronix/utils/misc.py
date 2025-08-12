@@ -36,7 +36,7 @@ def write_summaries_to_excel(username: str, summaries: dict):
         sheet.append([repo, summary])
 
     wb.save(filename)
-    print(f"[✓] Summaries saved to {filename}")
+    log.info(f"[✓] Summaries saved to {filename}")
 
 
 async def store_token(session: AsyncSession,

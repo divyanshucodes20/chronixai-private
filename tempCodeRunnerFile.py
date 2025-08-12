@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
+from chronix.logger import log
 from chronix.services.git.github.github_api import (
     get_today_commits_with_diffs, get_user, get_user_email, get_user_repos)
 
@@ -41,7 +42,7 @@ def profile(request: Request):
                                                    repo["full_name"])
             commits_by_repo[repo["full_name"]] = commits
         except Exception as e:
-            print(f"Skipping {repo['full_name']} due to error: {e}")
+            log.info(f"Skipping {repo['full_name']} due to error: {e}")
             commits_by_repo[repo["full_name"]] = []
 
     return JSONResponse({
