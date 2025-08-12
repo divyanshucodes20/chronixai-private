@@ -61,8 +61,7 @@ async def login_with_pat(request: Request):
                             value=jwt_token,
                             httponly=True,
                             secure=True,
-                            samesite="Lax",
-                            domain="chronixai.dev",
+                            samesite="None",
                             max_age=2592000)
         return response
 
@@ -106,8 +105,7 @@ async def oauth_callback(request: Request):
                             value=jwt_token,
                             httponly=True,
                             secure=True,
-                            samesite="Lax",
-                            domain="chronixai.dev",
+                            samesite="None",
                             max_age=2592000)
         return response
 
@@ -118,8 +116,8 @@ def logout():
     response.delete_cookie(key=TOKEN_KEY,
                            httponly=True,
                            secure=True,
-                           samesite="Lax",
-                           domain="chronixai.dev")
+                           samesite="None"
+                           )
     return response
 
 
