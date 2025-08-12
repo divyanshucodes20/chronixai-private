@@ -6,7 +6,7 @@ load_dotenv(dotenv_path='.envrc')
 
 GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID")
 GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET")
-REDIRECT_URI = "http://localhost:5000/callback"
+REDIRECT_URI = os.getenv("REDIRECT_URI", "http://localhost:5000/callback")
 GITHUB_API_URL = "https://api.github.com"
 DEFAULT_LLM_SRV = os.getenv("DEFAULT_LLM_SRV", "GEMINI")
 DEFAULT_NOTIFICATION_SRV = os.getenv("DEFAULT_NOTIFICATION_SRV", "TELEGRAM")
