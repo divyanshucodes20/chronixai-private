@@ -1,5 +1,5 @@
-from datetime import date
 import os
+from datetime import date
 
 from sqlalchemy import select
 
@@ -14,7 +14,9 @@ from chronix.utils.summary import (parse_llm_summary_response,
                                    summarize_all_commits_repo_wise)
 
 
-async def fill_daily_stats_for_user(user: User, session, target_date: date | None = None):
+async def fill_daily_stats_for_user(user: User,
+                                    session,
+                                    target_date: date | None = None):
     target_date = target_date or date.today()
     notification_service = create_notification_service()
     token = (decrypt_token(user.access_token or "") if user.auth_mode

@@ -1,12 +1,15 @@
+import json
 from datetime import date as date_type
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from chronix.logger import log
 from chronix.models import RepoDailyStats, UserDailyStats
 from chronix.models.db import db_manager
 from chronix.utils.auth import get_current_user
+from redis_client import redis_client
 
 
 class UserStatsQuery(BaseModel):
@@ -40,6 +43,21 @@ async def get_user_stats(
         raise HTTPException(status_code=403,
                             detail="Unauthorized access to user stats")
 
+    cache_key = f"user_stats:{user_id}:{date}"
+    cached = None
+
+    # Try reading from Redis if available
+    if redis_client:
+        try:
+            cached = redis_client.get(cache_key)
+        except Exception as e:
+            log.warning(f"Failed to get from Redis, falling back to DB: {e}")
+
+    if cached:
+        data = json.loads(cached)
+        return UserStatsResponse(**data)
+
+    # Fetch from database
     async with db_manager.get_session() as session:
         repo_stmt = select(RepoDailyStats).where(
             RepoDailyStats.user_id == user_id, RepoDailyStats.date == date)
@@ -47,7 +65,7 @@ async def get_user_stats(
         repo_stats = repo_result.scalars().all()
 
         if not repo_stats:
-            return UserStatsResponse(user_id=user_id,
+            resp = UserStatsResponse(user_id=user_id,
                                      date=date,
                                      total_commits=0,
                                      lines_added=0,
@@ -57,27 +75,33 @@ async def get_user_stats(
                                      highlights=None,
                                      suggestions=None,
                                      tomorrow_suggestions=None)
+            if redis_client:
+                try:
+                    redis_client.set(cache_key, resp.json())
+                except Exception as e:
+                    log.warning(f"Failed to set Redis cache: {e}")
+            return resp
 
         total_commits = sum(r.commits for r in repo_stats)
         lines_added = sum(r.lines_added for r in repo_stats)
         lines_deleted = sum(r.lines_deleted for r in repo_stats)
-        files_modified = sum(r.files_changed for r in repo_stats)
-        files_modified += sum(r.files_added for r in repo_stats)
-        files_modified += sum(r.files_deleted for r in repo_stats)
+        files_modified = sum(r.files_changed + r.files_added + r.files_deleted
+                             for r in repo_stats)
 
         user_stmt = select(UserDailyStats).where(
             UserDailyStats.user_id == user_id, UserDailyStats.date == date)
         user_result = await session.execute(user_stmt)
         user_stats = user_result.scalar_one_or_none()
-        tomorrow_suggestions_full = user_stats.tomorrow_suggestions if user_stats else None
-        tomorrow_suggestions = None
-        if user_stats and tomorrow_suggestions_full:
-            tomorrow_suggestions = tomorrow_suggestions_full.split(", ")
+
         highlights = None
         if user_stats and user_stats.highlights:
             highlights = user_stats.highlights.split(", ")
 
-        return UserStatsResponse(
+        tomorrow_suggestions = None
+        if user_stats and user_stats.tomorrow_suggestions:
+            tomorrow_suggestions = user_stats.tomorrow_suggestions.split(", ")
+
+        resp = UserStatsResponse(
             user_id=user_id,
             date=date,
             total_commits=total_commits,
@@ -87,5 +111,23 @@ async def get_user_stats(
             summary=user_stats.summary_text if user_stats else None,
             highlights=highlights,
             suggestions=user_stats.suggestions if user_stats else None,
-            tomorrow_suggestions=(tomorrow_suggestions),
-        )
+            tomorrow_suggestions=tomorrow_suggestions)
+
+        # Try writing to Redis cache if available
+        if redis_client:
+            try:
+                redis_client.set(cache_key, resp.json())
+            except Exception as e:
+                log.warning(f"Failed to set Redis cache: {e}")
+
+        return resp
+
+
+# Invalidate cache when new data is inserted
+def invalidate_user_stats_cache(user_id, date):
+    cache_key = f"user_stats:{user_id}:{date}"
+    if redis_client:
+        try:
+            redis_client.delete(cache_key)
+        except Exception as e:
+            log.warning(f"Failed to delete Redis cache: {e}")

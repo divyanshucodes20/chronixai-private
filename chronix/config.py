@@ -34,3 +34,6 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 TELEGRAM_ERROR_CHAT_ID = os.getenv("TELEGRAM_ERROR_CHAT_ID", "")
 CRON_JOB_TRIGGER_PASSWORD = os.getenv("CRON_JOB_TRIGGER_PASSWORD", "")
 IS_DEV = os.getenv("IS_DEV", "false").lower() in ("true", "1", "yes")
+
+# Redis configuration
+REDIS_URI = os.getenv("REDIS_URI", "redis://localhost:6379/0")
