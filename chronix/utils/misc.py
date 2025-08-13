@@ -83,11 +83,14 @@ async def store_token(session: AsyncSession,
             followers=followers,
             no_of_repos=no_of_repos)
         session.add(user)
+        await session.commit()
+        await session.refresh(user)
         await refresh_daily_stats_for_user(user, session)
         notification_srv = create_notification_service()
         msg = f"New user {username} created with ID {user.id} and GitHub ID {github_id}. auth_mode: {auth_mode}"
         log.info(msg)
         await notification_srv.emit(msg)
+        return user.id
 
     await session.commit()
     return user.id
