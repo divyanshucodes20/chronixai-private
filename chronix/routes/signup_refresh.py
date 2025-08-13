@@ -1,4 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from chronix.logger import log
 from chronix.models.db import db_manager
@@ -44,3 +45,20 @@ async def refresh_daily_stats_for_user(
                 notification_service.emit,
                 f"Failed to refresh daily stats for user {user.name}: {e}")
             raise HTTPException(status_code=500, detail=str(e))
+
+
+async def refresh_daily_stats_for_user_internal(user: User,
+                                                session: AsyncSession):
+    notification_service = create_notification_service()
+    try:
+        await fill_daily_stats_for_user(user, session)
+        await session.commit()
+        log.info(f"Daily stats refreshed for user {user.name} {user.id}")
+        await notification_service.emit(
+            f"Daily stats collected for user {user.name} {user.id}")
+    except Exception as e:
+        log.error(f"Failed to refresh daily stats for user {user.name}: {e}")
+        await notification_service.emit(
+            f"Failed to refresh daily stats for user {user.name}:{user.id} {e}"
+        )
+        raise
