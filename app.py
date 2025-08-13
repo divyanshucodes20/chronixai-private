@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import ORJSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 
-from chronix.config import DB_URI_ASYNC
+from chronix.config import DB_URI_ASYNC, IS_DEV
 from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.routes.auth import router as auth_router
@@ -25,9 +25,13 @@ def create_app():
     app = FastAPI(lifespan=lifespan, default_response_class=ORJSONResponse)
 
     app.add_middleware(SessionMiddleware, secret_key="supersecret")
+    if IS_DEV:
+        allowed_origins = ["http://localhost:8080"]
+    else:
+        allowed_origins = ["https://www.chronixai.dev"]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["https://www.chronixai.dev"],
+        allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=[

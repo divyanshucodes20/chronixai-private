@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -51,7 +53,8 @@ async def refresh_daily_stats_for_user_internal(user: User,
                                                 session: AsyncSession):
     notification_service = create_notification_service()
     try:
-        await fill_daily_stats_for_user(user, session)
+        yesterday = date.today() - timedelta(days=1)
+        await fill_daily_stats_for_user(user, session, yesterday)
         await session.commit()
         log.info(f"Daily stats refreshed for user {user.name} {user.id}")
         await notification_service.emit(

@@ -1,5 +1,5 @@
-import os
 from datetime import date
+import os
 
 from sqlalchemy import select
 
@@ -14,7 +14,8 @@ from chronix.utils.summary import (parse_llm_summary_response,
                                    summarize_all_commits_repo_wise)
 
 
-async def fill_daily_stats_for_user(user: User, session):
+async def fill_daily_stats_for_user(user: User, session, target_date: date | None = None):
+    target_date = target_date or date.today()
     notification_service = create_notification_service()
     token = (decrypt_token(user.access_token or "") if user.auth_mode
              == AuthMode.OAUTH else decrypt_token(user.pat_encrypted or ""))
@@ -27,7 +28,7 @@ async def fill_daily_stats_for_user(user: User, session):
 
     existing_user_stats = await session.scalar(
         select(UserDailyStats).where(UserDailyStats.user_id == user.id,
-                                     UserDailyStats.date == date.today()))
+                                     UserDailyStats.date == target_date))
     if existing_user_stats:
         log.info(
             f"UserDailyStats already exists for {user.name} {user.id}, skipping."
@@ -56,7 +57,7 @@ async def fill_daily_stats_for_user(user: User, session):
             select(RepoDailyStats).where(
                 RepoDailyStats.user_id == user.id,
                 RepoDailyStats.repo_full_name == repo["full_name"],
-                RepoDailyStats.date == date.today()))
+                RepoDailyStats.date == target_date))
         if existing_data:
             log.info(
                 f"RepoDailyStats already exists for {user.name} {user.id} - {repo['full_name']}, skipping."
@@ -92,7 +93,7 @@ async def fill_daily_stats_for_user(user: User, session):
         return
 
     os.makedirs("output", exist_ok=True)
-    output_path = f"output/{date.today()}_{user.id}.txt"
+    output_path = f"output/{target_date}_{user.id}.txt"
     if os.path.exists(output_path):
         with open(output_path, encoding="utf-8") as f:
             repo_summary_text = f.read()
@@ -128,7 +129,7 @@ async def fill_daily_stats_for_user(user: User, session):
                                  repo_name=repo_meta["repo_name"],
                                  repo_full_name=repo_meta["full_name"],
                                  repo_url=repo_meta["repo_url"],
-                                 date=date.today(),
+                                 date=target_date,
                                  highlights=highlights.get(
                                      repo_meta["full_name"], ""),
                                  summary_text=matched_summary,
@@ -141,7 +142,7 @@ async def fill_daily_stats_for_user(user: User, session):
 
     user_stats = UserDailyStats(
         user_id=user.id,
-        date=date.today(),
+        date=target_date,
         summary_text=user_summary,
         suggestions=suggestions,
         highlights=highlights.get("user", ""),
