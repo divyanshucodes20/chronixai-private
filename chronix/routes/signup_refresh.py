@@ -1,9 +1,10 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 
 from chronix.logger import log
 from chronix.models.db import db_manager
+from chronix.models.user import User
 from chronix.services.notification import create_notification_service
-from chronix.utils.auth import get_current_user, verify_pass_of_cron
+from chronix.utils.auth import verify_pass_of_cron
 from chronix.utils.refresh import fill_daily_stats_for_user
 
 router = APIRouter()
@@ -21,15 +22,14 @@ async def collect_daily_stats_for_user(user_id: str,
     return {"status": f"Daily stats collection started for user {user_id}"}
 
 
-async def refresh_daily_stats_for_user(user_id: str,
-                                       background_tasks: BackgroundTasks,
-                                       user=Depends(get_current_user)):
-    if user.id != user_id:
-        raise HTTPException(status_code=403,
-                            detail="Unauthorized access to user stats")
+async def refresh_daily_stats_for_user(
+    user_id: str,
+    background_tasks: BackgroundTasks,
+):
     notification_service = create_notification_service()
     async with db_manager.get_session() as session:
         try:
+            user = await session.get(User, user_id)
             await fill_daily_stats_for_user(user, session)
             await session.commit()
             log.info(f"Daily stats refreshed for user {user.name} {user.id}")
