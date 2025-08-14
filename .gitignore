@@ -1,2 +1,4 @@
 .envrc
-__pycache__/
+__pycache__
+*.client
+client_secret*

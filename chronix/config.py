@@ -37,3 +37,7 @@ IS_DEV = os.getenv("IS_DEV", "false").lower() in ("true", "1", "yes")
 
 # Redis configuration
 REDIS_URI = os.getenv("REDIS_URI", "redis://localhost:6379/0")
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+GOOGLE_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI",
+                                "http://localhost:5000/oauth/google/callback")

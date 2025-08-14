@@ -112,6 +112,8 @@ async def create_llm_service_from_type(
             api_key=GEMINI_API_KEY,
             model=GEMINI_MODEL,
         )
+    # Add a default return to satisfy type checker
+    raise ValueError(f"Unsupported LLM type: {llm_type}")
 
 
 async def create_llm_service(llm_type: str | None = None) -> LLMService:

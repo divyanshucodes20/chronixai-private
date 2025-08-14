@@ -153,3 +153,35 @@ async def fill_daily_stats_for_user(user: User,
     session.add(user_stats)
     await notification_service.emit(
         f"Daily stats updated for user {user.name} {user.id}")
+
+    # Export summary to Google Sheets, Notion, or both, based on user preference
+    try:
+        export_pref = getattr(user, "export_summary_to", None)
+        if export_pref:
+            if export_pref.value in ("excel", "both"):
+                from chronix.services.export.excel import ExcelExporter
+                if user.gsheet_creds:
+                    excel_exporter = ExcelExporter(user.gsheet_creds)
+                    sheet_id = user.gsheet_id
+                    sheet_id = excel_exporter.write_daily_summary(
+                        sheet_id=sheet_id,
+                        summary=user_summary,
+                        target_date=target_date)
+                    user.gsheet_id = sheet_id
+                    await notification_service.emit(
+                        f"Daily summary exported to Google Sheets for user {user.name} {user.id} in sheet {sheet_id}"
+                    )
+            if export_pref.value in ("notion", "both"):
+                from chronix.services.export.notion import NotionExporter
+                if user.notion_creds and user.notion_db_id:
+                    notion_exporter = NotionExporter(user.notion_creds,
+                                                     user.notion_db_id)
+                    page_id = notion_exporter.write_daily_summary(
+                        summary=user_summary, date=target_date)
+                    await notification_service.emit(
+                        f"Daily summary exported to Notion for user {user.name} {user.id} in page {page_id}"
+                    )
+    except Exception as e:
+        log.exception(f"Export failed for user {user.name} {user.id}: {e}")
+        await notification_service.emit_error(
+            f"Export failed for user {user.name} {user.id}: {e}")
