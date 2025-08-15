@@ -21,7 +21,7 @@ def render_template(template_name, **kwargs):
 async def send_signup_email(user_email, user_name):
     html = render_template('signup.html', user_name=user_name)
     subject = f"Welcome to ChronixAI, {user_name}!"
-    return await send_email(to_email=user_email, subject=subject, html=html)
+    return send_email(to_email=user_email, subject=subject, html=html)
 
 
 async def send_invite_email(invitee_email, invitee_name, inviter_email,
@@ -32,7 +32,7 @@ async def send_invite_email(invitee_email, invitee_name, inviter_email,
                            inviter_email=inviter_email,
                            inviter_name=inviter_name)
     subject = f"You've been invited to ChronixAI by {inviter_name}"
-    return await send_email(to_email=invitee_email, subject=subject, html=html)
+    return send_email(to_email=invitee_email, subject=subject, html=html)
 
 
 async def fetch_user_stats(user_id, start_date, end_date, session):
@@ -98,11 +98,11 @@ async def send_weekly_summary_email(user_email, user_id, user_name, start_date,
                                  f"weekly_repo_summary_{user_email}.csv")
     write_user_summary_csv(user_stats, user_csv_path)
     write_repo_summary_csv(repo_stats, repo_csv_path)
-    return await send_email(to_email=user_email,
-                            subject=subject,
-                            html=html,
-                            from_email=FROM_EMAIL,
-                            attachments=[user_csv_path, repo_csv_path])
+    return send_email(to_email=user_email,
+                      subject=subject,
+                      html=html,
+                      from_email=FROM_EMAIL,
+                      attachments=[user_csv_path, repo_csv_path])
 
 
 async def send_monthly_summary_email(user_email, user_id, user_name,
@@ -117,8 +117,8 @@ async def send_monthly_summary_email(user_email, user_id, user_name,
                                  f"monthly_repo_summary_{user_name}.csv")
     write_user_summary_csv(user_stats, user_csv_path)
     write_repo_summary_csv(repo_stats, repo_csv_path)
-    return await send_email(to_email=user_email,
-                            subject=subject,
-                            html=html,
-                            from_email=FROM_EMAIL,
-                            attachments=[user_csv_path, repo_csv_path])
+    return send_email(to_email=user_email,
+                      subject=subject,
+                      html=html,
+                      from_email=FROM_EMAIL,
+                      attachments=[user_csv_path, repo_csv_path])
