@@ -33,7 +33,7 @@ async def fill_daily_stats():
             log.exception(f"DB Commit Failed: {e}")
 
 
-@router.post("/dev/refresh/daily_stats", tags=["dev"])
+@router.get("/dev/refresh/daily_stats", tags=["dev"])
 async def dev_refresh_daily_stats(background_tasks: BackgroundTasks,
                                   password: str):
     if not verify_pass_of_cron(password):
