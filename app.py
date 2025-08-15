@@ -10,6 +10,7 @@ from chronix.models.db import db_manager
 from chronix.routes.auth import router as auth_router
 from chronix.routes.dev_dashboard import router as dev_dashboard_router
 from chronix.routes.dev_refresh import router as dev_refresh_router
+from chronix.routes.feedback import router as feedback_router
 from chronix.routes.repo_stats import router as repo_stats_router
 
 
@@ -47,7 +48,7 @@ def create_app():
 def init_app(app: FastAPI):
     routers = [
         auth_router, dev_refresh_router, dev_dashboard_router,
-        repo_stats_router
+        repo_stats_router, feedback_router
     ]
     for router in routers:
         app.include_router(router)

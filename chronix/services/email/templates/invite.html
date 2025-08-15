@@ -1,0 +1,13 @@
+{% include 'header.html' %}
+<div style="background: #181818; color: #1976d2; font-family: 'Segoe UI', Roboto, sans-serif; padding: 32px; border-radius: 8px; max-width: 600px; margin: 0 auto;">
+  <h2 style="color: #d32f2f;">You've been invited to ChronixAI!</h2>
+  <p style="color: #fff; font-size: 16px; margin-top: 16px;">Hi {{ invitee_name }} ({{ invitee_email }}),</p>
+  <p style="color: #fff; font-size: 15px;">{{ inviter_name }} ({{ inviter_email }}) has invited you to join ChronixAI to track and improve your GitHub productivity.</p>
+  <ul style="color: #90caf9; font-size: 15px; margin-top: 18px;">
+    <li>See your daily, weekly, and monthly stats</li>
+    <li>Get personalized suggestions and highlights</li>
+    <li>Collaborate with your team</li>
+  </ul>
+  <a href="https://www.chronixai.dev" style="color: #fff; margin-top: 24px; font-size: 15px;">Sign up now to unlock your dashboard and start your Chronix journey!</a>
+</div>
+{% include 'footer.html' %}

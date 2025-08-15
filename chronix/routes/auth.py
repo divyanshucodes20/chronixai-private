@@ -1,5 +1,5 @@
 import requests
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from chronix.config import CLIENT_URL, TOKEN_KEY
@@ -26,7 +26,7 @@ def login_redirect():
 
 
 @router.post("/pat-login")
-async def login_with_pat(request: Request):
+async def login_with_pat(request: Request, background_tasks: BackgroundTasks):
     notification_srv = create_notification_service()
     async with db_manager.get_session() as session:
         token = request.headers.get("Authorization")
@@ -57,18 +57,17 @@ async def login_with_pat(request: Request):
         no_of_repos = user.get("public_repos", 0) + user.get(
             "total_private_repos", 0)
 
-        user_id = await store_token(
-            session,
-            github_id=user["id"],
-            username=user["login"],
-            email=email,
-            token=token,
-            auth_mode="PAT",
-            name=user.get("name", user["login"]),
-            avatar_url=user.get("avatar_url", ""),
-            followers=user.get("followers", 0),
-            no_of_repos=no_of_repos,
-        )
+        user_id = await store_token(session,
+                                    github_id=user["id"],
+                                    username=user["login"],
+                                    email=email,
+                                    token=token,
+                                    auth_mode="PAT",
+                                    name=user.get("name", user["login"]),
+                                    avatar_url=user.get("avatar_url", ""),
+                                    followers=user.get("followers", 0),
+                                    no_of_repos=no_of_repos,
+                                    background_tasks=background_tasks)
 
         jwt_token = create_jwt_token({
             "user_id": user_id,
@@ -90,7 +89,7 @@ async def login_with_pat(request: Request):
 
 
 @router.get("/callback")
-async def oauth_callback(request: Request):
+async def oauth_callback(request: Request, background_tasks: BackgroundTasks):
     async with db_manager.get_session() as session:
         code = request.query_params.get("code")
         if not code:
@@ -116,18 +115,17 @@ async def oauth_callback(request: Request):
         no_of_repos = user.get("public_repos", 0) + user.get(
             "total_private_repos", 0)
 
-        user_id = await store_token(
-            session,
-            github_id=user["id"],
-            username=user["login"],
-            email=email,
-            name=user.get("name", user["login"]),
-            avatar_url=user.get("avatar_url", ""),
-            followers=user.get("followers", 0),
-            token=token,
-            no_of_repos=no_of_repos,
-            auth_mode="OAUTH",
-        )
+        user_id = await store_token(session,
+                                    github_id=user["id"],
+                                    username=user["login"],
+                                    email=email,
+                                    name=user.get("name", user["login"]),
+                                    avatar_url=user.get("avatar_url", ""),
+                                    followers=user.get("followers", 0),
+                                    token=token,
+                                    no_of_repos=no_of_repos,
+                                    auth_mode="OAUTH",
+                                    background_tasks=background_tasks)
 
         jwt_token = create_jwt_token({
             "user_id": user_id,

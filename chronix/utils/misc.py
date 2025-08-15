@@ -1,9 +1,11 @@
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from chronix.logger import log
 from chronix.models.user import AuthMode, User
 from chronix.routes.signup_refresh import refresh_daily_stats_for_user_internal
+from chronix.services.email.ops.email_ops import send_signup_email
 from chronix.services.notification import create_notification_service
 from chronix.utils.security import encrypt_token
 
@@ -13,6 +15,7 @@ async def store_token(session: AsyncSession,
                       username: str,
                       email: str,
                       token: str,
+                      background_tasks: BackgroundTasks,
                       name: str = "",
                       avatar_url: str = "",
                       followers: int = 0,
@@ -54,6 +57,7 @@ async def store_token(session: AsyncSession,
         session.add(user)
         await session.commit()
         await session.refresh(user)
+        background_tasks.add_task(send_signup_email, user.email, user.name)
         await refresh_daily_stats_for_user_internal(user, session)
         notification_srv = create_notification_service()
         msg = f"New user {username} created with ID {user.id} and GitHub ID {github_id}. auth_mode: {auth_mode}"
