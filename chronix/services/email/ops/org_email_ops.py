@@ -60,10 +60,10 @@ async def send_weekly_org_summary_email(org_email, org_id, org_name,
     write_repo_summary_csv(repo_stats, repo_csv_path)
 
     return send_email(to_email=org_email,
-                            subject=subject,
-                            html=html,
-                            from_email=FROM_EMAIL,
-                            attachments=[user_csv_path, repo_csv_path])
+                      subject=subject,
+                      html=html,
+                      from_email=FROM_EMAIL,
+                      attachments=[user_csv_path, repo_csv_path])
 
 
 async def send_monthly_org_summary_email(org_email, org_id, org_name,
@@ -88,7 +88,7 @@ async def send_monthly_org_summary_email(org_email, org_id, org_name,
     write_repo_summary_csv(repo_stats, repo_csv_path)
 
     return send_email(to_email=org_email,
-                            subject=subject,
-                            html=html,
-                            from_email=FROM_EMAIL,
-                            attachments=[user_csv_path, repo_csv_path])
+                      subject=subject,
+                      html=html,
+                      from_email=FROM_EMAIL,
+                      attachments=[user_csv_path, repo_csv_path])

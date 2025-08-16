@@ -43,8 +43,8 @@ async def get_current_org_user(request: Request, org_id: str) -> OrgUser:
 
     payload = decode_jwt_token(token)
     if not payload:
-      raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail="Unauthorized")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Unauthorized")
 
     user_id = payload.get("user_id")
     if not user_id:
