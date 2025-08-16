@@ -1,0 +1,190 @@
+import json
+from datetime import date as date_type
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from chronix.logger import log
+from chronix.models.db import db_manager
+from chronix.models.org import OrgRepoDailyStats, OrgUser
+from chronix.utils.auth import get_current_org_user
+from redis_client import redis_client
+
+
+class OrgRepoStatsResponse(BaseModel):
+    org_id: str
+    user_id: str
+    repo_name: str
+    repo_full_name: str
+    repo_url: str
+    date: date_type
+    commits: int
+    lines_added: int
+    lines_deleted: int
+    files_changed: int
+    files_added: int
+    files_deleted: int
+    summary_text: str | None
+    highlights: list[str] | None
+
+
+class OrgAllReposResponse(BaseModel):
+    repo_name: str
+    repo_full_name: str
+    repo_url: str
+    commits: int
+    lines_added: int
+    lines_deleted: int
+    files_changed: int
+    files_added: int
+    files_deleted: int
+
+
+router = APIRouter()
+
+
+@router.get("/org/{org_id}/repo/stats", response_model=OrgRepoStatsResponse)
+async def get_org_repo_stats(
+        org_id: str,
+        repo_full_name: str = Query(...),
+        date: date_type = Query(...),
+        repo_url: str = Query(...),
+        current_org_user: OrgUser = Depends(get_current_org_user),
+):
+    # Authorize
+    if current_org_user.org_id != org_id:
+        raise HTTPException(status_code=403,
+                            detail="Unauthorized access to org repo stats")
+    user_id = current_org_user.user_id
+
+    cache_key = f"org_repo_stats:{org_id}:{user_id}:{repo_full_name}:{date}"
+    if redis_client:
+        try:
+            cached = redis_client.get(cache_key)
+            if cached:
+                return OrgRepoStatsResponse(**json.loads(cached))
+        except Exception as e:
+            log.warning(f"Failed to get Redis cache: {e}")
+
+    async with db_manager.get_session() as session:
+        stmt = select(OrgRepoDailyStats).where(
+            OrgRepoDailyStats.org_id == org_id,
+            OrgRepoDailyStats.user_id == user_id,
+            OrgRepoDailyStats.repo_full_name == repo_full_name,
+            OrgRepoDailyStats.date == date,
+            OrgRepoDailyStats.repo_url == repo_url)
+        result = await session.execute(stmt)
+        repo_stats = result.scalar_one_or_none()
+
+        if not repo_stats:
+            resp = OrgRepoStatsResponse(
+                org_id=org_id,
+                user_id=user_id,
+                repo_name=repo_full_name.split("/")[-1],
+                repo_full_name=repo_full_name,
+                repo_url=repo_url,
+                date=date,
+                commits=0,
+                lines_added=0,
+                lines_deleted=0,
+                files_changed=0,
+                files_added=0,
+                files_deleted=0,
+                summary_text=None,
+                highlights=None)
+            if redis_client:
+                redis_client.set(cache_key, resp.json())
+            return resp
+
+        highlights = repo_stats.highlights.split(
+            ", ") if repo_stats.highlights else None
+        resp = OrgRepoStatsResponse(org_id=org_id,
+                                    user_id=repo_stats.user_id,
+                                    repo_name=repo_stats.repo_name,
+                                    repo_full_name=repo_stats.repo_full_name,
+                                    repo_url=repo_stats.repo_url,
+                                    date=repo_stats.date,
+                                    commits=repo_stats.commits,
+                                    lines_added=repo_stats.lines_added,
+                                    lines_deleted=repo_stats.lines_deleted,
+                                    files_changed=repo_stats.files_changed,
+                                    files_added=repo_stats.files_added,
+                                    files_deleted=repo_stats.files_deleted,
+                                    summary_text=repo_stats.summary_text,
+                                    highlights=highlights)
+        if redis_client:
+            redis_client.set(cache_key, resp.json())
+        return resp
+
+
+@router.get("/org/{org_id}/all/repos",
+            response_model=list[OrgAllReposResponse])
+async def get_org_top_repos(
+        org_id: str,
+        date: date_type = Query(...),
+        current_org_user: OrgUser = Depends(get_current_org_user),
+):
+    user_id = current_org_user.user_id
+    if current_org_user.org_id != org_id:
+        raise HTTPException(status_code=403,
+                            detail="Unauthorized access to org repo stats")
+
+    cache_key = f"org_repo_stats_all:{org_id}:{user_id}:{date}"
+    if redis_client:
+        try:
+            cached = redis_client.get(cache_key)
+            if cached:
+                data = json.loads(cached)
+                return [OrgAllReposResponse(**repo) for repo in data]
+        except Exception as e:
+            log.warning(f"Failed to get from Redis: {e}")
+
+    async with db_manager.get_session() as session:
+        activity_score = (OrgRepoDailyStats.commits +
+                          OrgRepoDailyStats.lines_added +
+                          OrgRepoDailyStats.lines_deleted +
+                          OrgRepoDailyStats.files_changed +
+                          OrgRepoDailyStats.files_added +
+                          OrgRepoDailyStats.files_deleted)
+        stmt = select(OrgRepoDailyStats).where(
+            OrgRepoDailyStats.org_id == org_id,
+            OrgRepoDailyStats.user_id == user_id,
+            OrgRepoDailyStats.date == date).order_by(
+                activity_score.desc()).with_only_columns(
+                    OrgRepoDailyStats.repo_name,
+                    OrgRepoDailyStats.repo_full_name,
+                    OrgRepoDailyStats.repo_url,
+                    OrgRepoDailyStats.commits,
+                    OrgRepoDailyStats.lines_added,
+                    OrgRepoDailyStats.lines_deleted,
+                    OrgRepoDailyStats.files_changed,
+                    OrgRepoDailyStats.files_added,
+                    OrgRepoDailyStats.files_deleted,
+                )
+        result = await session.execute(stmt)
+        top_repos = result.all()
+
+    if not top_repos:
+        if redis_client:
+            redis_client.set(cache_key, json.dumps([]))
+        return []
+
+    response_repos = [
+        OrgAllReposResponse(
+            repo_name=repo.repo_name,
+            repo_full_name=repo.repo_full_name,
+            repo_url=repo.repo_url,
+            commits=repo.commits,
+            lines_added=repo.lines_added,
+            lines_deleted=repo.lines_deleted,
+            files_changed=repo.files_changed,
+            files_added=repo.files_added,
+            files_deleted=repo.files_deleted,
+        ) for repo in top_repos
+    ]
+
+    if redis_client:
+        redis_client.set(cache_key,
+                         json.dumps([r.dict() for r in response_repos]))
+    return response_repos

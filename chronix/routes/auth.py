@@ -1,9 +1,11 @@
 import requests
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy import select
 
 from chronix.config import CLIENT_URL, TOKEN_KEY
 from chronix.models.db import db_manager
+from chronix.models.org import OrgUser
 from chronix.services.git.github.github_api import get_user, get_user_email
 from chronix.services.git.github.oauth import (exchange_code_for_token,
                                                get_github_auth_url)
@@ -164,6 +166,10 @@ async def get_user_profile(request: Request):
     if not user:
         raise HTTPException(401, "Unauthorized")
 
+    async with db_manager.get_session() as session:
+        org_user = await session.execute(
+            select(OrgUser).where(OrgUser.user_id == user.id))
+        org_user = org_user.scalar_one_or_none()
     return {
         "user_id": user.id,
         "github_id": user.github_id,
@@ -175,4 +181,7 @@ async def get_user_profile(request: Request):
         "auth_mode": user.auth_mode,
         "no_of_repos": user.no_of_repos,
         "created_at": user.created_at,
+        "org_id": org_user.org_id if org_user else None,
+        "org_name": org_user.org_name if org_user else None,
+        "org_created_at": org_user.created_at if org_user else None
     }
