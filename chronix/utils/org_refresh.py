@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from chronix.logger import log
-from chronix.models.org_stats import OrgRepoDailyStats, OrgUserDailyStats
+from chronix.models.org import OrgRepoDailyStats, OrgUserDailyStats
 from chronix.models.user import User
 from chronix.services.git.github.org_api import (
     get_org_repos, get_today_org_commits_with_diffs, get_today_org_repo_stats)

@@ -7,8 +7,7 @@ from sqlalchemy import select
 
 from chronix.logger import log
 from chronix.models.db import db_manager
-from chronix.models.org import OrgUser
-from chronix.models.org_stats import OrgRepoDailyStats
+from chronix.models.org import OrgRepoDailyStats, OrgUser
 from chronix.utils.auth import get_current_org_user
 from redis_client import redis_client
 

@@ -4,7 +4,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 
 from chronix.config import FROM_EMAIL
-from chronix.models.org_stats import OrgRepoDailyStats, OrgUserDailyStats
+from chronix.models.org import OrgRepoDailyStats, OrgUserDailyStats
 from chronix.services.email.ops.email_ops import (write_repo_summary_csv,
                                                   write_user_summary_csv)
 from chronix.services.email.resend import send_email
