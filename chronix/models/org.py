@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Column, String
+from sqlalchemy import Column, String
 
 from chronix.models.base import AuditMixin, Base
 
@@ -9,8 +9,7 @@ class Org(Base, AuditMixin):
     __tablename__ = 'orgs'
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    name = Column(String, nullable=False)
-    avatar_url = Column(String)
+    name = Column(String, nullable=False, unique=True, index=True)
 
 
 class OrgUser(Base, AuditMixin):
@@ -18,5 +17,5 @@ class OrgUser(Base, AuditMixin):
 
     user_id = Column(String, primary_key=True, nullable=False)
     org_id = Column(String, primary_key=True, nullable=False)
-    role = Column(String, nullable=False)
-    is_disabled = Column(Boolean, nullable=True)
+    org_name = Column(String, nullable=False)
+    pat_encrypted = Column(String, nullable=False)
