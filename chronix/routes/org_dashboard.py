@@ -31,7 +31,6 @@ class OrgUserStatsResponse(BaseModel):
 @router.get("/org/{org_id}/stats", response_model=OrgUserStatsResponse)
 async def get_org_user_stats(
         org_id: str,
-        user_id: str = Query(...),
         date: date_type = Query(...),
         current_org_user: OrgUser = Depends(get_current_org_user),
 ):
@@ -39,11 +38,11 @@ async def get_org_user_stats(
     current_org_user is the OrgUser object returned by get_current_org_user
     (auth + org membership already validated here).
     """
-    if current_org_user.user_id != user_id or current_org_user.org_id != org_id:
+    if current_org_user.org_id != org_id:
         raise HTTPException(status_code=403,
                             detail="Unauthorized access to org stats")
 
-    cache_key = f"org_stats:{org_id}:{user_id}:{date}"
+    cache_key = f"org_stats:{org_id}:{current_org_user.user_id}:{date}"
     cached = None
     if redis_client:
         try:
@@ -57,14 +56,14 @@ async def get_org_user_stats(
     async with db_manager.get_session() as session:
         repo_stmt = select(OrgRepoDailyStats).where(
             OrgRepoDailyStats.org_id == org_id,
-            OrgRepoDailyStats.user_id == user_id,
+            OrgRepoDailyStats.user_id == current_org_user.user_id,
             OrgRepoDailyStats.date == date)
         repo_result = await session.execute(repo_stmt)
         repo_stats = repo_result.scalars().all()
 
         if not repo_stats:
             resp = OrgUserStatsResponse(org_id=org_id,
-                                        user_id=user_id,
+                                        user_id=current_org_user.user_id,
                                         date=date,
                                         total_commits=0,
                                         lines_added=0,
@@ -86,14 +85,14 @@ async def get_org_user_stats(
 
         user_stmt = select(OrgUserDailyStats).where(
             OrgUserDailyStats.org_id == org_id,
-            OrgUserDailyStats.user_id == user_id,
+            OrgUserDailyStats.user_id == current_org_user.user_id,
             OrgUserDailyStats.date == date)
         user_res = await session.execute(user_stmt)
         user_stats = user_res.scalar_one_or_none()
 
         resp = OrgUserStatsResponse(
             org_id=org_id,
-            user_id=user_id,
+            user_id=current_org_user.user_id,
             date=date,
             total_commits=total_commits,
             lines_added=lines_added,

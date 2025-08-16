@@ -47,16 +47,16 @@ router = APIRouter()
 @router.get("/org/{org_id}/repo/stats", response_model=OrgRepoStatsResponse)
 async def get_org_repo_stats(
         org_id: str,
-        user_id: str = Query(...),
         repo_full_name: str = Query(...),
         date: date_type = Query(...),
         repo_url: str = Query(...),
         current_org_user: OrgUser = Depends(get_current_org_user),
 ):
     # Authorize
-    if current_org_user.user_id != user_id or current_org_user.org_id != org_id:
+    if current_org_user.org_id != org_id:
         raise HTTPException(status_code=403,
                             detail="Unauthorized access to org repo stats")
+    user_id = current_org_user.user_id
 
     cache_key = f"org_repo_stats:{org_id}:{user_id}:{repo_full_name}:{date}"
     if redis_client:
@@ -126,6 +126,9 @@ async def get_org_top_repos(
         current_org_user: OrgUser = Depends(get_current_org_user),
 ):
     user_id = current_org_user.user_id
+    if current_org_user.org_id != org_id:
+        raise HTTPException(status_code=403,
+                            detail="Unauthorized access to org repo stats")
 
     cache_key = f"org_repo_stats_all:{org_id}:{user_id}:{date}"
     if redis_client:

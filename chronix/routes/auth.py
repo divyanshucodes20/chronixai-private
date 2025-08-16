@@ -183,4 +183,5 @@ async def get_user_profile(request: Request):
         "created_at": user.created_at,
         "org_id": org_user.org_id if org_user else None,
         "org_name": org_user.org_name if org_user else None,
+        "org_created_at": org_user.created_at if org_user else None
     }
