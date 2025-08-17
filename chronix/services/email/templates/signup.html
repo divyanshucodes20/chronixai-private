@@ -1,14 +1,24 @@
 {% include 'header.html' %}
 <div style="background: #181818; color: #1976d2; font-family: 'Segoe UI', Roboto, sans-serif; padding: 32px;  max-width: 600px; margin: 0 auto;">
   <h2 style="color: #1976d2;">Welcome to ChronixAI, {{ user_name }}!</h2>
-  <p style="color: #fff; font-size: 16px; margin-top: 16px;">Your dashboard will update every day, showing you stats from yesterday up to your entire Chronix journey.</p>
+  <p style="color: #fff; font-size: 16px; margin-top: 16px;">
+    Your dashboard will update every day, showing you stats from yesterday up to your entire Chronix journey.
+  </p>
+
   <ul style="color: #90caf9; font-size: 15px; margin-top: 18px;">
     <li>Track your daily, weekly, and monthly GitHub activity</li>
     <li>Get actionable suggestions and highlights for your work</li>
-    <li>See per-repo and per-day breakdowns</li>
+    <li>See per-repo and per-day breakdowns (including <strong>organization repositories</strong>)</li>
     <li>Invite teammates and collaborate</li>
     <li>All your data is private and secure</li>
   </ul>
-  <p style="color: #fff; margin-top: 24px; font-size: 15px;">If you want to connect one-to-one, just email us => <a href="mailto:tjis20922@gmail.com" style="color: #1976d2; text-decoration: underline;">Click here</a></p>
+  <p style="color:#d32f2f;font-size:15px;margin-top:16px;">
+    <strong>If you're a member of a GitHub organization and working on its repositories, connect it here:</strong>
+    <a href="https://www.chronixai.dev/dashboard/org" style="color:#1976d2;text-decoration:underline;">https://www.chronixai.dev/dashboard/org</a>
+  </p>
+
+  <p style="color: #fff; margin-top: 24px; font-size: 15px;">
+    If you want to connect one-to-one, just email us => <a href="mailto:tjis20922@gmail.com" style="color: #1976d2; text-decoration: underline;">Click here</a>
+  </p>
 </div>
 {% include 'footer.html' %}

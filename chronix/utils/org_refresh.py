@@ -103,7 +103,8 @@ async def fill_daily_stats_for_org(
             })
         except Exception as e:
             await notification_service.emit_error(
-                f"Failed to fetch stats for repo {full_name}: {e}")
+                f"Failed to fetch stats for repo {full_name}: {e} {user_id} {user.username or ''} org {org_name}"
+            )
             continue
 
     if not any(commits_by_repo.values()):
