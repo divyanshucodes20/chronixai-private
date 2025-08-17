@@ -19,6 +19,14 @@ def render_template(template_name, **kwargs):
     return template.render(**kwargs)
 
 
+async def send_org_signup_email(user_email, user_name, org_name):
+    html = render_template('org_signup.html',
+                           user_name=user_name,
+                           org_name=org_name)
+    subject = f"You’re now connected to {org_name} on ChronixAI – org-level insights enabled"
+    return send_email(to_email=user_email, subject=subject, html=html)
+
+
 async def fetch_org_user_stats(org_id: str, start_date, end_date, session,
                                user_id: str):
     stmt = select(OrgUserDailyStats).where(

@@ -1,5 +1,5 @@
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,6 +8,7 @@ from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.models.org import Org, OrgUser
 from chronix.routes.signup_refresh import refresh_daily_stats_for_org_internal
+from chronix.services.email.ops.org_email_ops import send_org_signup_email
 from chronix.utils.auth import get_current_user
 from chronix.utils.security import encrypt_token
 
@@ -16,13 +17,10 @@ router = APIRouter()
 GITHUB_API_BASE = "https://api.github.com"
 
 
-async def store_org_token(
-    session: AsyncSession,
-    user_id: str,
-    org_name: str,
-    pat: str,
-    repos: list[dict],
-) -> str:
+async def store_org_token(session: AsyncSession, user_id: str, org_name: str,
+                          pat: str, repos: list[dict], user_email: str,
+                          user_name: str,
+                          background_tasks: BackgroundTasks) -> str:
     encrypted_pat = encrypt_token(pat)
     stmt = select(Org).where(Org.name == org_name)
     result = await session.execute(stmt)
@@ -46,6 +44,10 @@ async def store_org_token(
                            org_name=org_name,
                            pat_encrypted=encrypted_pat)
         session.add(org_user)
+        background_tasks.add_task(send_org_signup_email,
+                                  user_email=user_email,
+                                  user_name=user_name,
+                                  org_name=org_name)
         await refresh_daily_stats_for_org_internal(org_id=org.id,
                                                    user_id=user_id,
                                                    session=session,
@@ -70,10 +72,9 @@ class OrgConnectRequest(BaseModel):
 
 
 @router.post("/org/connect")
-async def connect_org(
-        payload: OrgConnectRequest,
-        current_user=Depends(get_current_user),
-):
+async def connect_org(payload: OrgConnectRequest,
+                      current_user=Depends(get_current_user),
+                      background_tasks=BackgroundTasks):
     org_name = payload.org_name
     pat = payload.pat
 
@@ -131,12 +132,13 @@ async def connect_org(
             "html_url": r["html_url"],
         } for r in repos_json]
 
-        org_id = await store_org_token(
-            session=session,
-            user_id=current_user.id,
-            org_name=org_name,
-            pat=pat,
-            repos=repo_list,
-        )
+        org_id = await store_org_token(session=session,
+                                       user_id=current_user.id,
+                                       org_name=org_name,
+                                       pat=pat,
+                                       repos=repo_list,
+                                       user_name=current_user.name,
+                                       user_email=current_user.email,
+                                       background_tasks=background_tasks)
 
     return {"success": True, "org_id": org_id}
