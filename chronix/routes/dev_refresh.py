@@ -13,6 +13,7 @@ from chronix.services.email.ops.email_ops import (send_monthly_summary_email,
 from chronix.services.git.github.github_api import get_user, get_user_email
 from chronix.services.notification import create_notification_service
 from chronix.utils.auth import verify_pass_of_cron
+from chronix.utils.misc import fetch_repo_stats, fetch_user_stats
 from chronix.utils.refresh import fill_daily_stats_for_user
 from chronix.utils.security import decrypt_token
 
@@ -182,12 +183,24 @@ async def weekly_email_report(background_tasks: BackgroundTasks,
             start_date = start_of_week
             end_date = end_of_week
             csv_dir = CSV_DIR
+            user_stats = await fetch_user_stats(user_id, start_date, end_date,
+                                                session)
+            repo_stats = await fetch_repo_stats(user_id, start_date, end_date,
+                                                session)
+
+            if not user_stats or not repo_stats:
+                log.info(
+                    f"No stats found for user {user_name} {user_email} for the week."
+                )
+                await notification_service.emit(
+                    f"No stats found for user {user_name} {user_email} for the week."
+                )
+                continue
 
             try:
                 background_tasks.add_task(send_weekly_summary_email,
-                                          user_email, user_id, user_name,
-                                          start_date, end_date, csv_dir,
-                                          session)
+                                          user_email, user_name, csv_dir,
+                                          user_stats, repo_stats)
             except Exception as e:
                 log.exception(f"Failed to send weekly summary email: {e}")
                 await notification_service.emit_error(
@@ -219,12 +232,23 @@ async def monthly_email_report(background_tasks: BackgroundTasks,
             start_date = start_of_month
             end_date = end_of_month
             csv_dir = CSV_DIR
+            user_stats = await fetch_user_stats(user_id, start_date, end_date,
+                                                session)
+            repo_stats = await fetch_repo_stats(user_id, start_date, end_date,
+                                                session)
+            if not user_stats or not repo_stats:
+                log.info(
+                    f"No stats found for user {user_name} {user_email} for the month."
+                )
+                await notification_service.emit(
+                    f"No stats found for user {user_name} {user_email} for the month."
+                )
+                continue
 
             try:
                 background_tasks.add_task(send_monthly_summary_email,
-                                          user_email, user_id, user_name,
-                                          start_date, end_date, csv_dir,
-                                          session)
+                                          user_email, user_name, csv_dir,
+                                          user_stats, repo_stats)
             except Exception as e:
                 log.exception(f"Failed to send monthly summary email: {e}")
                 await notification_service.emit_error(

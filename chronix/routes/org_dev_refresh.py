@@ -13,6 +13,7 @@ from chronix.services.email.ops.org_email_ops import (
     send_monthly_org_summary_email, send_weekly_org_summary_email)
 from chronix.services.notification import create_notification_service
 from chronix.utils.auth import verify_pass_of_cron
+from chronix.utils.misc import fetch_org_repo_stats, fetch_org_user_stats
 from chronix.utils.org_refresh import fill_daily_stats_for_org
 from chronix.utils.security import decrypt_token
 
@@ -107,17 +108,30 @@ async def weekly_org_email_report(background_tasks: BackgroundTasks,
                 await notification_service.emit_error(
                     f"User not found for org {org.name}")
                 continue
+            user_stats = await fetch_org_user_stats(org_id=org.org_id,
+                                                    start_date=start_of_week,
+                                                    end_date=end_of_week,
+                                                    session=session,
+                                                    user_id=user.id)
+            repo_stats = await fetch_org_repo_stats(org_id=org.org_id,
+                                                    start_date=start_of_week,
+                                                    end_date=end_of_week,
+                                                    session=session,
+                                                    user_id=user.id)
+            if not user_stats or not repo_stats:
+                log.info(f"No stats found for org {org.name}")
+                await notification_service.emit(
+                    f"No stats found for org {org.name} {user.id} {user.name}")
+                continue
+
             try:
                 background_tasks.add_task(send_weekly_org_summary_email,
                                           org_email=user.email,
-                                          org_id=org.org_id,
                                           org_name=org.org_name,
-                                          start_date=start_of_week,
-                                          end_date=end_of_week,
                                           csv_dir=CSV_DIR,
-                                          session=session,
-                                          user_id=user.id,
-                                          user_name=user.name)
+                                          user_name=user.name,
+                                          repo_stats=repo_stats,
+                                          user_stats=user_stats)
             except Exception as e:
                 log.exception(
                     f"Failed to schedule weekly summary for org {org.name}: {e}"
@@ -158,17 +172,31 @@ async def monthly_org_email_report(background_tasks: BackgroundTasks,
                 await notification_service.emit_error(
                     f"User not found for org {org.name}")
                 continue
+            user_stats = await fetch_org_user_stats(org_id=org.org_id,
+                                                    start_date=start_of_month,
+                                                    end_date=end_of_month,
+                                                    session=session,
+                                                    user_id=user.id)
+            repo_stats = await fetch_org_repo_stats(org_id=org.org_id,
+                                                    start_date=start_of_month,
+                                                    end_date=end_of_month,
+                                                    session=session,
+                                                    user_id=user.id)
+
+            if not user_stats or not repo_stats:
+                log.info(f"No stats found for org {org.name}")
+                await notification_service.emit(
+                    f"No stats found for org {org.name} {user.id} {user.name}")
+                continue
+
             try:
                 background_tasks.add_task(send_monthly_org_summary_email,
                                           org_email=user.email,
-                                          org_id=org.org_id,
                                           org_name=org.org_name,
-                                          start_date=start_of_month,
-                                          end_date=end_of_month,
                                           csv_dir=CSV_DIR,
-                                          session=session,
-                                          user_id=user.id,
-                                          user_name=user.name)
+                                          user_name=user.name,
+                                          repo_stats=repo_stats,
+                                          user_stats=user_stats)
             except Exception as e:
                 log.exception(
                     f"Failed to schedule monthly summary for org {org.name}: {e}"

@@ -1,8 +1,10 @@
 from fastapi import BackgroundTasks
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from chronix.logger import log
+from chronix.models.org import OrgRepoDailyStats, OrgUserDailyStats
+from chronix.models.stats import RepoDailyStats, UserDailyStats
 from chronix.models.user import AuthMode, User
 from chronix.routes.signup_refresh import refresh_daily_stats_for_user_internal
 from chronix.services.email.ops.email_ops import send_signup_email
@@ -67,3 +69,39 @@ async def store_token(session: AsyncSession,
 
     await session.commit()
     return user.id
+
+
+async def fetch_user_stats(user_id, start_date, end_date, session):
+    stmt = select(UserDailyStats).where(
+        and_(UserDailyStats.user_id == user_id, UserDailyStats.date
+             >= start_date, UserDailyStats.date <= end_date))
+    result = await session.execute(stmt)
+    return result.scalars().all()
+
+
+async def fetch_repo_stats(user_id, start_date, end_date, session):
+    stmt = select(RepoDailyStats).where(
+        and_(RepoDailyStats.user_id == user_id, RepoDailyStats.date
+             >= start_date, RepoDailyStats.date <= end_date))
+    result = await session.execute(stmt)
+    return result.scalars().all()
+
+
+async def fetch_org_user_stats(org_id: str, start_date, end_date, session,
+                               user_id: str):
+    stmt = select(OrgUserDailyStats).where(
+        OrgUserDailyStats.org_id == org_id, OrgUserDailyStats.date
+        >= start_date, OrgUserDailyStats.date <= end_date,
+        OrgUserDailyStats.user_id == user_id)
+    result = await session.execute(stmt)
+    return result.scalars().all()
+
+
+async def fetch_org_repo_stats(org_id: str, start_date, end_date, session,
+                               user_id: str):
+    stmt = select(OrgRepoDailyStats).where(
+        OrgRepoDailyStats.org_id == org_id, OrgRepoDailyStats.date
+        >= start_date, OrgRepoDailyStats.date <= end_date,
+        OrgRepoDailyStats.user_id == user_id)
+    result = await session.execute(stmt)
+    return result.scalars().all()
