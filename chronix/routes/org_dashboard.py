@@ -21,7 +21,10 @@ class OrgUserStatsResponse(BaseModel):
     total_commits: int
     lines_added: int
     lines_deleted: int
+    files_added: int
+    files_deleted: int
     files_modified: int
+    files_changed: int
     summary: str | None
     highlights: list[str] | None
     suggestions: list[str] | None
@@ -69,6 +72,9 @@ async def get_org_user_stats(
                                         lines_added=0,
                                         lines_deleted=0,
                                         files_modified=0,
+                                        files_changed=0,
+                                        files_added=0,
+                                        files_deleted=0,
                                         summary=None,
                                         highlights=None,
                                         suggestions=None,
@@ -80,6 +86,9 @@ async def get_org_user_stats(
         total_commits = sum(r.commits for r in repo_stats)
         lines_added = sum(r.lines_added for r in repo_stats)
         lines_deleted = sum(r.lines_deleted for r in repo_stats)
+        files_changed = sum(r.files_changed for r in repo_stats)
+        files_added = sum(r.files_added for r in repo_stats)
+        files_deleted = sum(r.files_deleted for r in repo_stats)
         files_modified = sum(r.files_changed + r.files_added + r.files_deleted
                              for r in repo_stats)
 
@@ -98,6 +107,9 @@ async def get_org_user_stats(
             lines_added=lines_added,
             lines_deleted=lines_deleted,
             files_modified=files_modified,
+            files_changed=files_changed,
+            files_added=files_added,
+            files_deleted=files_deleted,
             summary=user_stats.summary_text if user_stats else None,
             highlights=user_stats.highlights.split(", ")
             if user_stats and user_stats.highlights else None,
