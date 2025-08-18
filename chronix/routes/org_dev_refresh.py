@@ -111,9 +111,15 @@ async def run_weekly_org_email(session, notification_service):
                                                 user_id=user.id)
 
         if not user_stats or not repo_stats:
+            log.info(
+                f"[DEBUG] org={org.org_name} user={user.email} user_stats_len={len(user_stats)} repo_stats_len={len(repo_stats)}"
+            )
             await notification_service.emit(
                 f"No stats found for org {org.org_name}")
             continue
+        log.info(f"Sending weekly summary email to {user.email}")
+        await notification_service.emit(
+            f"Sending weekly summary email to {user.email}")
 
         send_weekly_org_summary_email(org_email=user.email,
                                       org_name=org.org_name,
@@ -152,9 +158,15 @@ async def run_monthly_org_email(session, notification_service):
                                                 user_id=user.id)
 
         if not user_stats or not repo_stats:
+            log.info(
+                f"[DEBUG] org={org.org_name} user={user.email} user_stats_len={len(user_stats)} repo_stats_len={len(repo_stats)}"
+            )
             await notification_service.emit(
                 f"No stats found for org {org.org_name}")
             continue
+        log.info(f"Sending monthly summary email to {user.email}")
+        await notification_service.emit(
+            f"Sending monthly summary email to {user.email}")
 
         send_monthly_org_summary_email(org_email=user.email,
                                        org_name=org.org_name,

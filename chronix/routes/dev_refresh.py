@@ -185,7 +185,9 @@ async def run_weekly_user_email(session, notification_service):
                 f"No stats found for user {user.name} ({user.email}) for the week"
             )
             continue
-
+        log.info(f"Sending weekly summary email to {user.email}")
+        await notification_service.emit(
+            f"Sending weekly summary email to {user.email}")
         send_weekly_summary_email(user.email, user.name, CSV_DIR, user_stats,
                                   repo_stats)
 
@@ -205,11 +207,16 @@ async def run_monthly_user_email(session, notification_service):
                                             end_of_month, session)
 
         if not user_stats or not repo_stats:
+            log.info(
+                f"[DEBUG] user={user.email} user_stats_len={len(user_stats)} repo_stats_len={len(repo_stats)}"
+            )
             await notification_service.emit(
                 f"No stats found for user {user.name} ({user.email}) for the month"
             )
             continue
-
+        log.info(f"Sending monthly summary email to {user.email}")
+        await notification_service.emit(
+            f"Sending monthly summary email to {user.email}")
         send_monthly_summary_email(user.email, user.name, CSV_DIR, user_stats,
                                    repo_stats)
 
