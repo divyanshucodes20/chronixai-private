@@ -68,7 +68,8 @@ def write_repo_summary_csv(repo_stats, csv_path):
             ])
 
 
-async def send_weekly_summary_email(user_email, user_name,csv_dir, user_stats, repo_stats):
+async def send_weekly_summary_email(user_email, user_name, csv_dir, user_stats,
+                                    repo_stats):
     html = render_template('weekly_summary.html', user_name=user_name)
     subject = f"Your Weekly ChronixAI Summary"
 
@@ -85,7 +86,8 @@ async def send_weekly_summary_email(user_email, user_name,csv_dir, user_stats, r
                       attachments=[user_csv_path, repo_csv_path])
 
 
-async def send_monthly_summary_email(user_email, user_name,csv_dir, user_stats, repo_stats):
+async def send_monthly_summary_email(user_email, user_name, csv_dir,
+                                     user_stats, repo_stats):
     html = render_template('monthly_summary.html', user_name=user_name)
     subject = f"Your Monthly ChronixAI Summary"
 

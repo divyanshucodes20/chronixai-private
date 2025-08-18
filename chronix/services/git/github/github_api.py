@@ -129,7 +129,9 @@ def get_today_repo_stats(token,
     # Stats counters
     commit_count = len(commits)
     lines_added = lines_deleted = 0
-    files_changed = files_added = files_deleted = 0
+    changed_files = set()
+    added_files = set()
+    deleted_files = set()
 
     for commit in commits:
         sha = commit["sha"]
@@ -150,17 +152,17 @@ def get_today_repo_stats(token,
             lines_deleted += f.get("deletions", 0)
 
             if status == "modified":
-                files_changed += 1
+                changed_files.add(f.get("filename"))
             elif status == "added":
-                files_added += 1
+                added_files.add(f.get("filename"))
             elif status == "removed":
-                files_deleted += 1
+                deleted_files.add(f.get("filename"))
 
     return {
         "commits": commit_count,
         "lines_added": lines_added,
         "lines_deleted": lines_deleted,
-        "files_changed": files_changed,
-        "files_added": files_added,
-        "files_deleted": files_deleted,
+        "files_changed": len(changed_files),
+        "files_added": len(added_files),
+        "files_deleted": len(deleted_files),
     }
