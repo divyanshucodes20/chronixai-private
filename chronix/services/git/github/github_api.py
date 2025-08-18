@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 import requests
 
@@ -57,10 +57,12 @@ def get_today_commits(token, full_repo_name, is_bearer=True):
 def get_today_commits_with_diffs(token,
                                  full_repo_name,
                                  max_commits=None,
-                                 is_bearer=True):
-    today = datetime.utcnow().replace(
-        hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
-    commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
+                                 is_bearer=True,
+                                 target_date=None):
+    target_date = target_date or date.today()
+    since = datetime.combine(target_date,
+                             datetime.min.time()).isoformat() + "Z"
+    commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={since}"
     headers = get_auth_headers(token, is_bearer)
 
     response = requests.get(commits_url, headers=headers)

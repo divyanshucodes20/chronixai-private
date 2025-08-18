@@ -142,7 +142,7 @@ async def oauth_callback(request: Request, background_tasks: BackgroundTasks):
             value=jwt_token,
             httponly=True,
             secure=True,
-            samesite="lax", # cross-site cookies not supported
+            samesite="lax",  # cross-site cookies not supported
             max_age=2592000,
         )
         return response
