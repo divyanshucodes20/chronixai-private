@@ -84,7 +84,7 @@ async def login_with_pat(request: Request, background_tasks: BackgroundTasks):
             value=jwt_token,
             httponly=True,
             secure=True,
-            samesite="none",
+            samesite="lax",
             max_age=2592000,
         )
         return response
@@ -142,7 +142,7 @@ async def oauth_callback(request: Request, background_tasks: BackgroundTasks):
             value=jwt_token,
             httponly=True,
             secure=True,
-            samesite="none",
+            samesite="lax", # cross-site cookies not supported
             max_age=2592000,
         )
         return response
