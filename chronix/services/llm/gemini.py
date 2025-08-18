@@ -77,7 +77,7 @@ class GeminiService(LLMService):
             total_token=total_token_count,
             latency=int(timer_end - timer_start),
             llm=self.get_type(),
-            remaining_token=self.max_tokens - total_token_count,
+            max_tokens=self.max_tokens,
         )
 
         return output_text, usages

@@ -59,6 +59,7 @@ class NotificationService(abc.ABC):
     async def emit_usages(self,
                           user_id: str,
                           usages: LLMUsage,
+                          remaining_tokens: int,
                           user_name: str | None = None,
                           purpose: str | None = None):
         pass

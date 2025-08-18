@@ -55,10 +55,11 @@ class NoopNotificationService(NotificationService):
     async def emit_usages(self,
                           user_id: str,
                           usages: LLMUsage,
+                          remaining_tokens: int,
                           user_name: str | None = None,
                           purpose: str | None = None):
         log.info(
-            f"[NOTIFICATION]📊 Usages: \nSystem Token: {usages.system_token}\nUser Token: {usages.user_token}\nOutput Token: {usages.output_token}\nTotal Token: {usages.total_token}\nLatency: {usages.latency}s\n\nUser ID: {user_id}\nRemaining Token: {usages.remaining_token}\n\n User Name: {user_name}"  # noqa
+            f"[NOTIFICATION]📊 Usages: \nSystem Token: {usages.system_token}\nUser Token: {usages.user_token}\nOutput Token: {usages.output_token}\nTotal Token: {usages.total_token}\nLatency: {usages.latency}s\n\nUser ID: {user_id}\nRemaining Token: {remaining_tokens}\n\n User Name: {user_name}"  # noqa
         )
 
     async def emit_suggestions_generated(self,
