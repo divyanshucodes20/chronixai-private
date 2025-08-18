@@ -123,7 +123,8 @@ async def fill_daily_stats_for_org(
             repo_summary_text = await summarize_all_commits_repo_wise(
                 commits_by_repo,
                 user_name=user.username or "",
-                user_id=user_id)
+                user_id=user_id,
+                session=session)
             if repo_summary_text.startswith("```json"):
                 repo_summary_text = repo_summary_text.strip("`").strip(
                     "json").strip()

@@ -106,7 +106,10 @@ async def fill_daily_stats_for_user(user: User,
     else:
         try:
             repo_summary_text = await summarize_all_commits_repo_wise(
-                commits_by_repo, user_name=user.name, user_id=user.id)
+                commits_by_repo,
+                user_name=user.name,
+                user_id=user.id,
+                session=session)
             if repo_summary_text.startswith("```json"):
                 repo_summary_text = repo_summary_text.strip("`").strip(
                     "json").strip()

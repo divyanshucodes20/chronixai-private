@@ -78,6 +78,7 @@ class SlackNotificationService(NotificationService):
     async def emit_usages(self,
                           user_id: str,
                           usages: LLMUsage,
+                          remaining_tokens: int,
                           user_name: str | None = None,
                           purpose: str | None = None):
         msg = (f"📊 Usages:\n"
@@ -85,7 +86,7 @@ class SlackNotificationService(NotificationService):
                f"User Token: {usages.user_token}\n"
                f"Output Token: {usages.output_token}\n"
                f"Total Token: {usages.total_token}\n"
-               f"Remaining Token: {usages.remaining_token}\n"
+               f"Remaining Token: {remaining_tokens}\n"
                f"Latency: {usages.latency}s\n\n"
                f"User ID: {user_id}")
         if user_name:
