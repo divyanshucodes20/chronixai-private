@@ -114,13 +114,15 @@ def get_today_commits_with_diffs(token,
 def get_today_repo_stats(token,
                          full_repo_name,
                          max_commits=None,
-                         is_bearer=True):
-    today = datetime.utcnow().replace(
-        hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
+                         is_bearer=True,
+                         target_date=None):
+    target_date = target_date or date.today()
+    since = datetime.combine(target_date,
+                             datetime.min.time()).isoformat() + "Z"
     headers = get_auth_headers(token, is_bearer)
 
     # Fetch commits since today
-    commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
+    commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={since}"
     response = requests.get(commits_url, headers=headers)
     response.raise_for_status()
     commits = response.json()

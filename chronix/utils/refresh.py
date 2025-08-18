@@ -77,7 +77,10 @@ async def fill_daily_stats_for_user(user: User,
             continue
 
         try:
-            stats = get_today_repo_stats(token, full_name, is_bearer=is_bearer)
+            stats = get_today_repo_stats(token,
+                                         full_name,
+                                         is_bearer=is_bearer,
+                                         target_date=target_date)
             repo_stats_metadata.append({
                 "full_name": full_name,
                 "repo_name": repo["name"],
