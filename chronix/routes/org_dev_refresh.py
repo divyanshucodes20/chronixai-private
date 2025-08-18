@@ -12,7 +12,8 @@ from chronix.services.email.ops.org_email_ops import (
     send_monthly_org_summary_email, send_weekly_org_summary_email)
 from chronix.services.notification import create_notification_service
 from chronix.utils.auth import verify_pass_of_cron
-from chronix.utils.misc import fetch_org_repo_stats, fetch_org_user_stats
+from chronix.utils.misc import (fetch_org_repo_stats, fetch_org_user_stats,
+                                get_previous_month_range)
 from chronix.utils.org_refresh import fill_daily_stats_for_org
 from chronix.utils.security import decrypt_token
 
@@ -81,7 +82,7 @@ async def dev_refresh_org_daily_stats(background_tasks: BackgroundTasks,
 
 async def run_weekly_org_email(session, notification_service):
     start_of_week = datetime.datetime.now() - datetime.timedelta(
-        days=datetime.datetime.now().weekday())
+        days=datetime.datetime.now().weekday() + 7)
     end_of_week = start_of_week + datetime.timedelta(days=6)
 
     stmt = select(OrgUser)
@@ -123,9 +124,7 @@ async def run_weekly_org_email(session, notification_service):
 
 
 async def run_monthly_org_email(session, notification_service):
-    start_of_month = datetime.datetime.now() - datetime.timedelta(
-        days=datetime.datetime.now().day - 1)
-    end_of_month = start_of_month + datetime.timedelta(days=31)
+    start_of_month, end_of_month = get_previous_month_range()
 
     stmt = select(OrgUser)
     result = await session.execute(stmt)

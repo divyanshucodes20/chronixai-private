@@ -12,7 +12,8 @@ from chronix.services.email.ops.email_ops import (send_monthly_summary_email,
 from chronix.services.git.github.github_api import get_user, get_user_email
 from chronix.services.notification import create_notification_service
 from chronix.utils.auth import verify_pass_of_cron
-from chronix.utils.misc import fetch_repo_stats, fetch_user_stats
+from chronix.utils.misc import (fetch_repo_stats, fetch_user_stats,
+                                get_previous_month_range)
 from chronix.utils.refresh import fill_daily_stats_for_user
 from chronix.utils.security import decrypt_token
 
@@ -161,7 +162,7 @@ async def dev_refresh_user(background_tasks: BackgroundTasks, password: str):
 
 async def run_weekly_user_email(session, notification_service):
     start_of_week = datetime.datetime.now() - datetime.timedelta(
-        days=datetime.datetime.now().weekday())
+        days=datetime.datetime.now().weekday() + 7)
     end_of_week = start_of_week + datetime.timedelta(days=6)
 
     stmt = select(User).where(
@@ -176,6 +177,10 @@ async def run_weekly_user_email(session, notification_service):
                                             end_of_week, session)
 
         if not user_stats or not repo_stats:
+            log.info(
+                f"[DEBUG] user={user.email} user_stats_len={len(user_stats)} repo_stats_len={len(repo_stats)}"
+            )
+
             await notification_service.emit(
                 f"No stats found for user {user.name} ({user.email}) for the week"
             )
@@ -186,9 +191,7 @@ async def run_weekly_user_email(session, notification_service):
 
 
 async def run_monthly_user_email(session, notification_service):
-    start_of_month = datetime.datetime.now() - datetime.timedelta(
-        days=datetime.datetime.now().day - 1)
-    end_of_month = start_of_month + datetime.timedelta(days=31)
+    start_of_month, end_of_month = get_previous_month_range()
 
     stmt = select(User).where(
         User.auth_mode.in_([AuthMode.OAUTH, AuthMode.PAT]))

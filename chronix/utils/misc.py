@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from fastapi import BackgroundTasks
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -105,3 +107,11 @@ async def fetch_org_repo_stats(org_id: str, start_date, end_date, session,
         OrgRepoDailyStats.user_id == user_id)
     result = await session.execute(stmt)
     return result.scalars().all()
+
+
+def get_previous_month_range() -> tuple[date, date]:
+    today = date.today()
+    first_of_current_month = today.replace(day=1)
+    last_day_previous_month = first_of_current_month - timedelta(days=1)
+    first_day_previous_month = last_day_previous_month.replace(day=1)
+    return first_day_previous_month, last_day_previous_month
