@@ -17,7 +17,7 @@ def render_template(template_name, **kwargs):
     return template.render(**kwargs)
 
 
-async def send_org_signup_email(user_email, user_name, org_name):
+def send_org_signup_email(user_email, user_name, org_name):
     html = render_template('org_signup.html',
                            user_name=user_name,
                            org_name=org_name)
@@ -25,8 +25,8 @@ async def send_org_signup_email(user_email, user_name, org_name):
     return send_email(to_email=user_email, subject=subject, html=html)
 
 
-async def send_weekly_org_summary_email(org_email, org_name, csv_dir,
-                                        user_name, repo_stats, user_stats):
+def send_weekly_org_summary_email(org_email, org_name, csv_dir, user_name,
+                                  repo_stats, user_stats):
     html = render_template('weekly_org_summary.html',
                            org_name=org_name,
                            user_name=user_name)
@@ -47,8 +47,8 @@ async def send_weekly_org_summary_email(org_email, org_name, csv_dir,
                       attachments=[user_csv_path, repo_csv_path])
 
 
-async def send_monthly_org_summary_email(org_email, org_name, csv_dir,
-                                         user_name, repo_stats, user_stats):
+def send_monthly_org_summary_email(org_email, org_name, csv_dir, user_name,
+                                   repo_stats, user_stats):
     html = render_template('monthly_org_summary.html',
                            org_name=org_name,
                            user_name=user_name)

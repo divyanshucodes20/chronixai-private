@@ -1,5 +1,4 @@
 import datetime
-import os
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import select
@@ -80,67 +79,104 @@ async def dev_refresh_org_daily_stats(background_tasks: BackgroundTasks,
     return {"status": "Org daily stats refresh started"}
 
 
+async def run_weekly_org_email(session, notification_service):
+    start_of_week = datetime.datetime.now() - datetime.timedelta(
+        days=datetime.datetime.now().weekday())
+    end_of_week = start_of_week + datetime.timedelta(days=6)
+
+    stmt = select(OrgUser)
+    result = await session.execute(stmt)
+    orgs = result.scalars().all()
+
+    for org in orgs:
+        user_stmt = select(User).where(User.id == org.user_id)
+        user_result = await session.execute(user_stmt)
+        user = user_result.scalars().first()
+
+        if not user:
+            await notification_service.emit_error(
+                f"User not found for org {org.org_name}")
+            continue
+
+        user_stats = await fetch_org_user_stats(org_id=org.org_id,
+                                                start_date=start_of_week,
+                                                end_date=end_of_week,
+                                                session=session,
+                                                user_id=user.id)
+        repo_stats = await fetch_org_repo_stats(org_id=org.org_id,
+                                                start_date=start_of_week,
+                                                end_date=end_of_week,
+                                                session=session,
+                                                user_id=user.id)
+
+        if not user_stats or not repo_stats:
+            await notification_service.emit(
+                f"No stats found for org {org.org_name}")
+            continue
+
+        send_weekly_org_summary_email(org_email=user.email,
+                                      org_name=org.org_name,
+                                      csv_dir=CSV_DIR,
+                                      user_name=user.name,
+                                      repo_stats=repo_stats,
+                                      user_stats=user_stats)
+
+
+async def run_monthly_org_email(session, notification_service):
+    start_of_month = datetime.datetime.now() - datetime.timedelta(
+        days=datetime.datetime.now().day - 1)
+    end_of_month = start_of_month + datetime.timedelta(days=31)
+
+    stmt = select(OrgUser)
+    result = await session.execute(stmt)
+    orgs = result.scalars().all()
+
+    for org in orgs:
+        user_stmt = select(User).where(User.id == org.user_id)
+        user_result = await session.execute(user_stmt)
+        user = user_result.scalars().first()
+
+        if not user:
+            await notification_service.emit_error(
+                f"User not found for org {org.org_name}")
+            continue
+
+        user_stats = await fetch_org_user_stats(org_id=org.org_id,
+                                                start_date=start_of_month,
+                                                end_date=end_of_month,
+                                                session=session,
+                                                user_id=user.id)
+        repo_stats = await fetch_org_repo_stats(org_id=org.org_id,
+                                                start_date=start_of_month,
+                                                end_date=end_of_month,
+                                                session=session,
+                                                user_id=user.id)
+
+        if not user_stats or not repo_stats:
+            await notification_service.emit(
+                f"No stats found for org {org.org_name}")
+            continue
+
+        send_monthly_org_summary_email(org_email=user.email,
+                                       org_name=org.org_name,
+                                       csv_dir=CSV_DIR,
+                                       user_name=user.name,
+                                       repo_stats=repo_stats,
+                                       user_stats=user_stats)
+
+
 @router.get("/weekly/org/email", tags=["org"])
 async def weekly_org_email_report(background_tasks: BackgroundTasks,
                                   password: str):
     if not verify_pass_of_cron(password):
         raise HTTPException(status_code=401, detail="Unauthorized")
+
     notification_service = create_notification_service()
-
-    log.info("Starting weekly org email report")
-    os.makedirs(CSV_DIR, exist_ok=True)
-
     async with db_manager.get_session() as session:
-        stmt = select(OrgUser)
-        result = await session.execute(stmt)
-        orgs = result.scalars().all()
+        background_tasks.add_task(run_weekly_org_email, session,
+                                  notification_service)
 
-        start_of_week = datetime.datetime.now() - datetime.timedelta(
-            days=datetime.datetime.now().weekday())
-        end_of_week = start_of_week + datetime.timedelta(days=6)
-
-        for org in orgs:
-            user_stmt = select(User).where(User.id == org.user_id)
-            user_result = await session.execute(user_stmt)
-            user = user_result.scalars().first()
-            if not user:
-                log.warning(f"User not found for org {org.name}")
-                await notification_service.emit_error(
-                    f"User not found for org {org.name}")
-                continue
-            user_stats = await fetch_org_user_stats(org_id=org.org_id,
-                                                    start_date=start_of_week,
-                                                    end_date=end_of_week,
-                                                    session=session,
-                                                    user_id=user.id)
-            repo_stats = await fetch_org_repo_stats(org_id=org.org_id,
-                                                    start_date=start_of_week,
-                                                    end_date=end_of_week,
-                                                    session=session,
-                                                    user_id=user.id)
-            if not user_stats or not repo_stats:
-                log.info(f"No stats found for org {org.name}")
-                await notification_service.emit(
-                    f"No stats found for org {org.name} {user.id} {user.name}")
-                continue
-
-            try:
-                background_tasks.add_task(send_weekly_org_summary_email,
-                                          org_email=user.email,
-                                          org_name=org.org_name,
-                                          csv_dir=CSV_DIR,
-                                          user_name=user.name,
-                                          repo_stats=repo_stats,
-                                          user_stats=user_stats)
-            except Exception as e:
-                log.exception(
-                    f"Failed to schedule weekly summary for org {org.name}: {e}"
-                )
-                await notification_service.emit_error(
-                    f"Failed to schedule weekly summary for org {org.name}: {e}"
-                )
-
-    return {"status": "Weekly org email report generation started"}
+    return {"status": "Weekly org email report scheduled"}
 
 
 @router.get("/monthly/org/email", tags=["org"])
@@ -150,56 +186,8 @@ async def monthly_org_email_report(background_tasks: BackgroundTasks,
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     notification_service = create_notification_service()
-
-    log.info("Starting monthly org email report")
-    os.makedirs(CSV_DIR, exist_ok=True)
-
     async with db_manager.get_session() as session:
-        stmt = select(OrgUser)
-        result = await session.execute(stmt)
-        orgs = result.scalars().all()
+        background_tasks.add_task(run_monthly_org_email, session,
+                                  notification_service)
 
-        start_of_month = datetime.datetime.now() - datetime.timedelta(
-            days=datetime.datetime.now().day - 1)
-        end_of_month = start_of_month + datetime.timedelta(days=31)
-
-        for org in orgs:
-            user_stmt = select(User).where(User.id == org.user_id)
-            user_result = await session.execute(user_stmt)
-            user = user_result.scalars().first()
-            if not user:
-                log.warning(f"User not found for org {org.name}")
-                await notification_service.emit_error(
-                    f"User not found for org {org.name}")
-                continue
-            user_stats = await fetch_org_user_stats(org_id=org.org_id,
-                                                    start_date=start_of_month,
-                                                    end_date=end_of_month,
-                                                    session=session,
-                                                    user_id=user.id)
-            repo_stats = await fetch_org_repo_stats(org_id=org.org_id,
-                                                    start_date=start_of_month,
-                                                    end_date=end_of_month,
-                                                    session=session,
-                                                    user_id=user.id)
-
-            if not user_stats or not repo_stats:
-                log.info(f"No stats found for org {org.name}")
-                await notification_service.emit(
-                    f"No stats found for org {org.name} {user.id} {user.name}")
-                continue
-
-            try:
-                background_tasks.add_task(send_monthly_org_summary_email,
-                                          org_email=user.email,
-                                          org_name=org.org_name,
-                                          csv_dir=CSV_DIR,
-                                          user_name=user.name,
-                                          repo_stats=repo_stats,
-                                          user_stats=user_stats)
-            except Exception as e:
-                log.exception(
-                    f"Failed to schedule monthly summary for org {org.name}: {e}"
-                )
-
-    return {"status": "Monthly org email report generation started"}
+    return {"status": "Monthly org email report scheduled"}

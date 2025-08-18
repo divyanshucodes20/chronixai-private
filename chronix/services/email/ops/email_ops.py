@@ -16,14 +16,14 @@ def render_template(template_name, **kwargs):
     return template.render(**kwargs)
 
 
-async def send_signup_email(user_email, user_name):
+def send_signup_email(user_email, user_name):
     html = render_template('signup.html', user_name=user_name)
     subject = f"Welcome to ChronixAI, {user_name}!"
     return send_email(to_email=user_email, subject=subject, html=html)
 
 
-async def send_invite_email(invitee_email, invitee_name, inviter_email,
-                            inviter_name):
+def send_invite_email(invitee_email, invitee_name, inviter_email,
+                      inviter_name):
     html = render_template('invite.html',
                            invitee_email=invitee_email,
                            invitee_name=invitee_name,
@@ -68,8 +68,8 @@ def write_repo_summary_csv(repo_stats, csv_path):
             ])
 
 
-async def send_weekly_summary_email(user_email, user_name, csv_dir, user_stats,
-                                    repo_stats):
+def send_weekly_summary_email(user_email, user_name, csv_dir, user_stats,
+                              repo_stats):
     html = render_template('weekly_summary.html', user_name=user_name)
     subject = f"Your Weekly ChronixAI Summary"
 
@@ -86,8 +86,8 @@ async def send_weekly_summary_email(user_email, user_name, csv_dir, user_stats,
                       attachments=[user_csv_path, repo_csv_path])
 
 
-async def send_monthly_summary_email(user_email, user_name, csv_dir,
-                                     user_stats, repo_stats):
+def send_monthly_summary_email(user_email, user_name, csv_dir, user_stats,
+                               repo_stats):
     html = render_template('monthly_summary.html', user_name=user_name)
     subject = f"Your Monthly ChronixAI Summary"
 

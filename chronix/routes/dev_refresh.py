@@ -1,5 +1,4 @@
 import datetime
-import os
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import select
@@ -160,98 +159,81 @@ async def dev_refresh_user(background_tasks: BackgroundTasks, password: str):
     return {"status": "User refresh started"}
 
 
+async def run_weekly_user_email(session, notification_service):
+    start_of_week = datetime.datetime.now() - datetime.timedelta(
+        days=datetime.datetime.now().weekday())
+    end_of_week = start_of_week + datetime.timedelta(days=6)
+
+    stmt = select(User).where(
+        User.auth_mode.in_([AuthMode.OAUTH, AuthMode.PAT]))
+    result = await session.execute(stmt)
+    users = result.scalars().all()
+
+    for user in users:
+        user_stats = await fetch_user_stats(user.id, start_of_week,
+                                            end_of_week, session)
+        repo_stats = await fetch_repo_stats(user.id, start_of_week,
+                                            end_of_week, session)
+
+        if not user_stats or not repo_stats:
+            await notification_service.emit(
+                f"No stats found for user {user.name} ({user.email}) for the week"
+            )
+            continue
+
+        send_weekly_summary_email(user.email, user.name, CSV_DIR, user_stats,
+                                  repo_stats)
+
+
+async def run_monthly_user_email(session, notification_service):
+    start_of_month = datetime.datetime.now() - datetime.timedelta(
+        days=datetime.datetime.now().day - 1)
+    end_of_month = start_of_month + datetime.timedelta(days=31)
+
+    stmt = select(User).where(
+        User.auth_mode.in_([AuthMode.OAUTH, AuthMode.PAT]))
+    result = await session.execute(stmt)
+    users = result.scalars().all()
+
+    for user in users:
+        user_stats = await fetch_user_stats(user.id, start_of_month,
+                                            end_of_month, session)
+        repo_stats = await fetch_repo_stats(user.id, start_of_month,
+                                            end_of_month, session)
+
+        if not user_stats or not repo_stats:
+            await notification_service.emit(
+                f"No stats found for user {user.name} ({user.email}) for the month"
+            )
+            continue
+
+        send_monthly_summary_email(user.email, user.name, CSV_DIR, user_stats,
+                                   repo_stats)
+
+
 @router.get("/weekly/email", tags=["user"])
 async def weekly_email_report(background_tasks: BackgroundTasks,
                               password: str):
-    log.info("Starting weekly email report")
     if not verify_pass_of_cron(password):
-        return HTTPException(status_code=401, detail="Unauthorized")
-    os.makedirs(CSV_DIR, exist_ok=True)
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    notification_service = create_notification_service()
     async with db_manager.get_session() as session:
-        stmt = select(User).where(
-            User.auth_mode.in_([AuthMode.OAUTH, AuthMode.PAT]))
-        result = await session.execute(stmt)
-        users = result.scalars().all()
-        notification_service = create_notification_service()
-        start_of_week = datetime.datetime.now() - datetime.timedelta(
-            days=datetime.datetime.now().weekday())
-        end_of_week = start_of_week + datetime.timedelta(days=6)
-        for user in users:
-            user_email = user.email
-            user_id = user.id
-            user_name = user.name
-            start_date = start_of_week
-            end_date = end_of_week
-            csv_dir = CSV_DIR
-            user_stats = await fetch_user_stats(user_id, start_date, end_date,
-                                                session)
-            repo_stats = await fetch_repo_stats(user_id, start_date, end_date,
-                                                session)
+        background_tasks.add_task(run_weekly_user_email, session,
+                                  notification_service)
 
-            if not user_stats or not repo_stats:
-                log.info(
-                    f"No stats found for user {user_name} {user_email} for the week."
-                )
-                await notification_service.emit(
-                    f"No stats found for user {user_name} {user_email} for the week."
-                )
-                continue
-
-            try:
-                background_tasks.add_task(send_weekly_summary_email,
-                                          user_email, user_name, csv_dir,
-                                          user_stats, repo_stats)
-            except Exception as e:
-                log.exception(f"Failed to send weekly summary email: {e}")
-                await notification_service.emit_error(
-                    f"Failed to send weekly summary email: {e} for {user_email}"
-                )
-    return {"status": "Weekly email report generation started"}
+    return {"status": "Weekly user email report scheduled"}
 
 
 @router.get("/monthly/email", tags=["user"])
 async def monthly_email_report(background_tasks: BackgroundTasks,
                                password: str):
-    log.info("Starting monthly email report")
     if not verify_pass_of_cron(password):
-        return HTTPException(status_code=401, detail="Unauthorized")
-    os.makedirs(CSV_DIR, exist_ok=True)
-    async with db_manager.get_session() as session:
-        stmt = select(User).where(
-            User.auth_mode.in_([AuthMode.OAUTH, AuthMode.PAT]))
-        result = await session.execute(stmt)
-        users = result.scalars().all()
-        notification_service = create_notification_service()
-        start_of_month = datetime.datetime.now() - datetime.timedelta(
-            days=datetime.datetime.now().day - 1)
-        end_of_month = start_of_month + datetime.timedelta(days=31)
-        for user in users:
-            user_email = user.email
-            user_id = user.id
-            user_name = user.name
-            start_date = start_of_month
-            end_date = end_of_month
-            csv_dir = CSV_DIR
-            user_stats = await fetch_user_stats(user_id, start_date, end_date,
-                                                session)
-            repo_stats = await fetch_repo_stats(user_id, start_date, end_date,
-                                                session)
-            if not user_stats or not repo_stats:
-                log.info(
-                    f"No stats found for user {user_name} {user_email} for the month."
-                )
-                await notification_service.emit(
-                    f"No stats found for user {user_name} {user_email} for the month."
-                )
-                continue
+        raise HTTPException(status_code=401, detail="Unauthorized")
 
-            try:
-                background_tasks.add_task(send_monthly_summary_email,
-                                          user_email, user_name, csv_dir,
-                                          user_stats, repo_stats)
-            except Exception as e:
-                log.exception(f"Failed to send monthly summary email: {e}")
-                await notification_service.emit_error(
-                    f"Failed to send monthly summary email: {e} for {user_email}"
-                )
-    return {"status": "Monthly email report generation started"}
+    notification_service = create_notification_service()
+    async with db_manager.get_session() as session:
+        background_tasks.add_task(run_monthly_user_email, session,
+                                  notification_service)
+
+    return {"status": "Monthly user email report scheduled"}
