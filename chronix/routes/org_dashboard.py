@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from chronix.config import REDIS_TTL
 from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.models.org import OrgRepoDailyStats, OrgUser, OrgUserDailyStats
@@ -27,7 +28,7 @@ class OrgUserStatsResponse(BaseModel):
     files_changed: int
     summary: str | None
     highlights: list[str] | None
-    suggestions: list[str] | None
+    suggestions: list[dict] | None
     tomorrow_suggestions: list[str] | None
 
 
@@ -80,7 +81,7 @@ async def get_org_user_stats(
                                         suggestions=None,
                                         tomorrow_suggestions=None)
             if redis_client:
-                redis_client.set(cache_key, resp.json())
+                redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
             return resp
 
         total_commits = sum(r.commits for r in repo_stats)
@@ -119,6 +120,6 @@ async def get_org_user_stats(
         )
 
         if redis_client:
-            redis_client.set(cache_key, resp.json())
+            redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
 
         return resp

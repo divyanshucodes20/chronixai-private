@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from chronix.config import REDIS_TTL
 from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.models.stats import RepoDailyStats
@@ -91,7 +92,7 @@ async def get_repo_stats(
                                      highlights=None)
             if redis_client:
                 try:
-                    redis_client.set(cache_key, resp.json())
+                    redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
                 except Exception as e:
                     log.warning(f"Failed to set Redis cache: {e}")
             return resp
@@ -113,7 +114,7 @@ async def get_repo_stats(
                                  highlights=highlights)
         if redis_client:
             try:
-                redis_client.set(cache_key, resp.json())
+                redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
             except Exception as e:
                 log.warning(f"Failed to set Redis cache: {e}")
         return resp
@@ -169,7 +170,7 @@ async def get_top_repos(
     if not top_repos:
         if redis_client:
             try:
-                redis_client.set(cache_key, json.dumps([]))
+                redis_client.set(cache_key, json.dumps([]), ex=REDIS_TTL)
             except Exception as e:
                 log.warning(f"Failed to set Redis cache: {e}")
         return []
@@ -191,7 +192,8 @@ async def get_top_repos(
     if redis_client:
         try:
             redis_client.set(cache_key,
-                             json.dumps([r.dict() for r in response_repos]))
+                             json.dumps([r.dict() for r in response_repos]),
+                             ex=REDIS_TTL)
         except Exception as e:
             log.warning(f"Failed to set Redis cache: {e}")
 

@@ -41,3 +41,4 @@ RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 CSV_DIR = os.getenv("CSV_DIR", "csv")
 FROM_EMAIL = os.getenv("FROM_EMAIL", "noreply@chronixai.dev")
 LOW_TOKEN_THRESHOLD = int(os.getenv("LOW_TOKEN_THRESHOLD") or 10000)
+REDIS_TTL = int(os.getenv("REDIS_TTL") or 86400)  # IT IS 1 DAY

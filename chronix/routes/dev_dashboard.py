@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from chronix.config import REDIS_TTL
 from chronix.logger import log
 from chronix.models import RepoDailyStats, UserDailyStats
 from chronix.models.db import db_manager
@@ -83,7 +84,7 @@ async def get_user_stats(
                                      tomorrow_suggestions=None)
             if redis_client:
                 try:
-                    redis_client.set(cache_key, resp.json())
+                    redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
                 except Exception as e:
                     log.warning(f"Failed to set Redis cache: {e}")
             return resp
@@ -128,7 +129,7 @@ async def get_user_stats(
         # Try writing to Redis cache if available
         if redis_client:
             try:
-                redis_client.set(cache_key, resp.json())
+                redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
             except Exception as e:
                 log.warning(f"Failed to set Redis cache: {e}")
 

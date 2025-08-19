@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from chronix.config import REDIS_TTL
 from chronix.logger import log
 from chronix.models.db import db_manager
 from chronix.models.org import OrgRepoDailyStats, OrgUser
@@ -94,7 +95,7 @@ async def get_org_repo_stats(
                 summary_text=None,
                 highlights=None)
             if redis_client:
-                redis_client.set(cache_key, resp.json())
+                redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
             return resp
 
         highlights = repo_stats.highlights.split(
@@ -114,7 +115,7 @@ async def get_org_repo_stats(
                                     summary_text=repo_stats.summary_text,
                                     highlights=highlights)
         if redis_client:
-            redis_client.set(cache_key, resp.json())
+            redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
         return resp
 
 
@@ -167,7 +168,7 @@ async def get_org_top_repos(
 
     if not top_repos:
         if redis_client:
-            redis_client.set(cache_key, json.dumps([]))
+            redis_client.set(cache_key, json.dumps([]), ex=REDIS_TTL)
         return []
 
     response_repos = [
@@ -186,5 +187,6 @@ async def get_org_top_repos(
 
     if redis_client:
         redis_client.set(cache_key,
-                         json.dumps([r.dict() for r in response_repos]))
+                         json.dumps([r.dict() for r in response_repos]),
+                         ex=REDIS_TTL)
     return response_repos
