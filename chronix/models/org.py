@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, Date, Integer, String
+from sqlalchemy import Column, Date, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 
 from chronix.models.base import AuditMixin, Base
@@ -42,7 +42,7 @@ class OrgRepoDailyStats(Base, AuditMixin):
     repo_name = Column(String, nullable=False)
     repo_full_name = Column(String, nullable=False, primary_key=True)
     repo_url = Column(String, nullable=False)
-    date = Column(Date, nullable=False, index=True)
+    date = Column(Date, nullable=False, primary_key=True)
 
     commits = Column(Integer, default=0)
     lines_added = Column(Integer, default=0)
@@ -53,3 +53,8 @@ class OrgRepoDailyStats(Base, AuditMixin):
 
     summary_text = Column(String, nullable=True)
     highlights = Column(String, nullable=True)
+    __table_args__ = (UniqueConstraint('org_id',
+                                       'user_id',
+                                       'repo_full_name',
+                                       'date',
+                                       name='org_repo_daily_stats_uc'), )
