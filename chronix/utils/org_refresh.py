@@ -29,6 +29,7 @@ async def fill_daily_stats_for_org(
     Saves per-repo stats in OrgRepoDailyStats and aggregated stats in OrgUserDailyStats.
     """
     notification_service = create_notification_service()
+    await notification_service.emit("Starting daily stats refresh")
 
     # Check if user-level stats already exist
     existing_user_stats = await session.scalar(
@@ -108,6 +109,9 @@ async def fill_daily_stats_for_org(
             continue
 
     if not any(commits_by_repo.values()):
+        await notification_service.emit_error(
+            f"No commits found for org {org_name} user {user_id} on {target_date}"
+        )
         log.info(f"No commits found today for org {org_name} user {user_id}")
         return
 

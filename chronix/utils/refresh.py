@@ -94,6 +94,9 @@ async def fill_daily_stats_for_user(user: User,
             continue
 
     if not any(commits_by_repo.values()):
+        await notification_service.emit_error(
+            f"No commits found for user {user.name} {user.id} on {target_date}"
+        )
         log.info(f"No commits found today for user {user.name}")
         return
 

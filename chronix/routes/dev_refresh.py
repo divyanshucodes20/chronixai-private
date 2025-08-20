@@ -21,6 +21,8 @@ router = APIRouter()
 
 
 async def fill_daily_stats():
+    notification_service = create_notification_service()
+    await notification_service.emit("Starting daily stats refresh")
     async with db_manager.get_session() as session:
         stmt = select(User).where(
             User.auth_mode.in_([AuthMode.OAUTH, AuthMode.PAT]))
@@ -31,12 +33,15 @@ async def fill_daily_stats():
             try:
                 await fill_daily_stats_for_user(user, session)
             except Exception as e:
+                await notification_service.emit_error(
+                    f"Unexpected error for user {user.name} {user.id}: {e}")
                 log.exception(
                     f"Unexpected error for user {user.name} {user.id}: {e}")
 
         try:
             await session.commit()
         except Exception as e:
+            await notification_service.emit_error(f"DB Commit Failed: {e}")
             log.exception(f"DB Commit Failed: {e}")
 
 
