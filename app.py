@@ -40,7 +40,8 @@ def create_app():
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=[
-            "Authorization", "Content-Type", "Access-Control-Allow-Origin"
+            "Authorization", "Content-Type", "Access-Control-Allow-Origin",
+            "X-PAT-Token"
         ],
     )
 

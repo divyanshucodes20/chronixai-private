@@ -3,7 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 
-from chronix.config import CLIENT_URL, TOKEN_KEY
+from chronix.config import CLIENT_URL
 from chronix.models.db import db_manager
 from chronix.models.org import OrgUser
 from chronix.services.git.github.github_api import get_user, get_user_email
@@ -31,7 +31,7 @@ def login_redirect():
 async def login_with_pat(request: Request, background_tasks: BackgroundTasks):
     notification_srv = create_notification_service()
     async with db_manager.get_session() as session:
-        token = request.headers.get("Authorization")
+        token = request.headers.get("X-PAT-Token")
         if not token:
             raise HTTPException(400, "Unauthorized")
 
@@ -78,16 +78,10 @@ async def login_with_pat(request: Request, background_tasks: BackgroundTasks):
             "auth_mode": "PAT",
         })
 
-        response = JSONResponse({"message": "Authenticated successfully"})
-        response.set_cookie(
-            key=TOKEN_KEY,
-            value=jwt_token,
-            httponly=True,
-            secure=True,
-            samesite="lax",
-            max_age=2592000,
-        )
-        return response
+        return JSONResponse({
+            "message": "Authenticated successfully",
+            "token": jwt_token
+        })
 
 
 @router.get("/callback")
@@ -136,28 +130,21 @@ async def oauth_callback(request: Request, background_tasks: BackgroundTasks):
             "auth_mode": "OAUTH",
         })
 
-        response = RedirectResponse(url=CLIENT_URL + "/dashboard")
-        response.set_cookie(
-            key=TOKEN_KEY,
-            value=jwt_token,
-            httponly=True,
-            secure=True,
-            samesite="lax",  # cross-site cookies not supported
-            max_age=2592000,
-        )
-        return response
+    # For SPA, redirect with token as query param (or return as JSON if API only)
+    redirect_url = f"{CLIENT_URL}/dashboard?token={jwt_token}"
+    return RedirectResponse(url=redirect_url)
 
 
-@router.post("/logout")
-def logout():
-    response = JSONResponse({"message": "Logged out Successfully"})
-    response.delete_cookie(
-        key=TOKEN_KEY,
-        httponly=True,
-        secure=True,
-        samesite="none",
-    )
-    return response
+# @router.post("/logout")
+# def logout():
+#     response = JSONResponse({"message": "Logged out Successfully"})
+#     response.delete_cookie(
+#         key=TOKEN_KEY,
+#         httponly=True,
+#         secure=True,
+#         samesite="none",
+#     )
+#     return response
 
 
 @router.get("/user/profile")
