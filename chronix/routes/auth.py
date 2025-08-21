@@ -131,7 +131,7 @@ async def oauth_callback(request: Request, background_tasks: BackgroundTasks):
         })
 
     # For SPA, redirect with token as query param (or return as JSON if API only)
-    redirect_url = f"{CLIENT_URL}/dashboard?token={jwt_token}"
+    redirect_url = f"{CLIENT_URL}/auth/login?token={jwt_token}"
     return RedirectResponse(url=redirect_url)
 
 
