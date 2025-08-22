@@ -1,7 +1,10 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from chronix.logger import log
+from chronix.models.db import db_manager
+from chronix.models.user import User
 from chronix.services.email.ops.email_ops import send_invite_email
 from chronix.services.notification import create_notification_service
 from chronix.utils.auth import get_current_user
@@ -42,6 +45,16 @@ async def invite_user(invite: InviteUserRequest,
         raise HTTPException(status_code=400,
                             detail="Email and name are required")
     notification_service = create_notification_service()
+    async with db_manager.get_session() as session:
+        result = await session.execute(
+            select(User).where(User.email == invite.email))
+        user = result.scalar_one_or_none()
+        if user:
+            await notification_service.emit(
+                f"Invite failed: {invite.name} <{invite.email}> already exists. Invited by {current_user.email} {current_user.name}"
+            )
+            return {"message": "User invited successfully"}
+
     await notification_service.emit(
         f"User invited: {invite.name} <{invite.email}> by {current_user.email} {current_user.name}"
     )
