@@ -22,7 +22,7 @@ class RepoDailyStats(Base, AuditMixin):
     repo_name = Column(String, nullable=False)
     repo_full_name = Column(String, nullable=False, primary_key=True)
     repo_url = Column(String, nullable=False)
-    date = Column(Date, nullable=False, index=True)
+    date = Column(Date, nullable=False, primary_key=True)
 
     commits = Column(Integer, default=0)
     lines_added = Column(Integer, default=0)

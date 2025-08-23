@@ -20,7 +20,7 @@ class User(Base, AuditMixin):
     username = Column(String, nullable=False, unique=True)
     name = Column(String)
     avatar_url = Column(String)
-    email = Column(String, nullable=False)
+    email = Column(String, nullable=False, unique=True)
     followers = Column(Integer)
     auth_mode = Column(Enum(AuthMode), default=AuthMode.OAUTH)
     access_token = Column(String, nullable=True)

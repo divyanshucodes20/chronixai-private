@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 import httpx
 
@@ -38,14 +38,17 @@ async def get_org_repos(token: str, org_name: str) -> list[dict]:
     } for r in repos_data]
 
 
-async def get_today_org_commits(token: str, full_repo_name: str,
-                                github_username: str) -> list[dict]:
+async def get_today_org_commits(token: str,
+                                full_repo_name: str,
+                                github_username: str,
+                                target_date=None) -> list[dict]:
     """
     Fetch all commits for the org repo made today by the given GitHub username.
     """
-    today = datetime.utcnow().replace(
-        hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
-    url = f"{GITHUB_API_URL}/repos/{full_repo_name}/commits?since={today}&author={github_username}"
+    target_date = target_date or date.today()
+    since = datetime.combine(target_date,
+                             datetime.min.time()).isoformat() + "Z"
+    url = f"{GITHUB_API_URL}/repos/{full_repo_name}/commits?since={since}&author={github_username}"
     headers = get_auth_headers(token, is_bearer=True)
 
     async with httpx.AsyncClient() as client:
@@ -64,12 +67,15 @@ async def get_today_org_commits_with_diffs(
         token: str,
         full_repo_name: str,
         github_username: str,
+        target_date=None,  #target date can be None
         max_commits: int | None = None) -> list[dict]:
     """
     Fetch today's commits by user with full diff info for a repo in the org.
     """
-    commits = await get_today_org_commits(token, full_repo_name,
-                                          github_username)
+    commits = await get_today_org_commits(token,
+                                          full_repo_name,
+                                          github_username,
+                                          target_date=target_date)
     if max_commits:
         commits = commits[:max_commits]
 
