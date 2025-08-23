@@ -68,7 +68,11 @@ async def fill_daily_stats_for_user(user: User,
 
         try:
             detailed_commits = get_today_commits_with_diffs(
-                token, full_name, is_bearer=is_bearer, target_date=target_date)
+                token=token,
+                full_repo_name=full_name,
+                github_username=user.username,
+                is_bearer=is_bearer,
+                target_date=target_date)
             commits_by_repo[full_name] = detailed_commits
         except Exception as e:
             await notification_service.emit_error(

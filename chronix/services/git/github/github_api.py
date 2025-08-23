@@ -37,32 +37,33 @@ def get_user_repos(access_token: str, is_bearer: bool = True):
     return response.json()
 
 
-def get_today_commits(token, full_repo_name, is_bearer=True):
-    today = datetime.utcnow().replace(
-        hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
-    url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
-    headers = get_auth_headers(token, is_bearer)
-    response = requests.get(url, headers=headers)
+# def get_today_commits(token, full_repo_name, is_bearer=True):
+#     today = datetime.utcnow().replace(
+#         hour=0, minute=0, second=0, microsecond=0).isoformat() + "Z"
+#     url = f"https://api.github.com/repos/{full_repo_name}/commits?since={today}"
+#     headers = get_auth_headers(token, is_bearer)
+#     response = requests.get(url, headers=headers)
 
-    if response.status_code != 200:
-        log.info(
-            f"[ERROR] Failed to fetch commits: {response.status_code} {response.text}"
-        )
-        log.info(f"URL tried: {url}")
+#     if response.status_code != 200:
+#         log.info(
+#             f"[ERROR] Failed to fetch commits: {response.status_code} {response.text}"
+#         )
+#         log.info(f"URL tried: {url}")
 
-    response.raise_for_status()
-    return response.json()
+#     response.raise_for_status()
+#     return response.json()
 
 
 def get_today_commits_with_diffs(token,
                                  full_repo_name,
+                                 github_username: str,
                                  max_commits=None,
                                  is_bearer=True,
                                  target_date=None):
     target_date = target_date or date.today()
     since = datetime.combine(target_date,
                              datetime.min.time()).isoformat() + "Z"
-    commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={since}"
+    commits_url = f"https://api.github.com/repos/{full_repo_name}/commits?since={since}&author={github_username}"
     headers = get_auth_headers(token, is_bearer)
 
     response = requests.get(commits_url, headers=headers)
