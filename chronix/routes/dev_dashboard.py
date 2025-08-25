@@ -34,6 +34,23 @@ class UserStatsResponse(BaseModel):
     tomorrow_suggestions: list[str] | None
 
 
+class UserTimeFrameStatsResponse(BaseModel):
+    user_id: str
+    total_commits: int
+    lines_added: int
+    lines_deleted: int
+    files_added: int
+    files_deleted: int
+    files_modified: int
+    files_changed: int
+
+
+class UserTimeFrameRequest(BaseModel):
+    user_id: str
+    start_date: date_type
+    end_date: date_type
+
+
 router = APIRouter()
 
 
@@ -144,3 +161,72 @@ def invalidate_user_stats_cache(user_id, date):
             redis_client.delete(cache_key)
         except Exception as e:
             log.warning(f"Failed to delete Redis cache: {e}")
+
+
+@router.post("/user/timeframe", response_model=UserTimeFrameStatsResponse)
+async def get_user_timeframe_stats(request: UserTimeFrameRequest,
+                                   current_user=Depends(get_current_user)):
+    if current_user.id != request.user_id:
+        raise HTTPException(status_code=403,
+                            detail="Unauthorized access to user stats")
+    user_id = request.user_id
+    start_date = request.start_date
+    end_date = request.end_date
+    cache_key = f"user_timeframe_stats:{user_id}:{start_date}:{end_date}"
+    cached = None
+    if redis_client:
+        try:
+            cached = redis_client.get(cache_key)
+        except Exception as e:
+            log.warning(f"Failed to get from Redis: {e}")
+    if cached:
+        data = json.loads(cached)
+        return UserTimeFrameStatsResponse(**data)
+    async with db_manager.get_session() as session:
+        stmt = select(RepoDailyStats).where(
+            RepoDailyStats.user_id == user_id,
+            RepoDailyStats.date.between(start_date, end_date))
+        result = await session.execute(stmt)
+        stats = result.scalars().all()
+    if not stats:
+        resp = UserTimeFrameStatsResponse(
+            user_id=user_id,
+            total_commits=0,
+            lines_added=0,
+            lines_deleted=0,
+            files_modified=0,
+            files_added=0,
+            files_deleted=0,
+            files_changed=0,
+        )
+        if redis_client:
+            try:
+                redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
+            except Exception as e:
+                log.warning(f"Failed to set Redis cache: {e}")
+        return resp
+    total_commits = sum(getattr(s, 'commits', 0) for s in stats)
+    lines_added = sum(getattr(s, 'lines_added', 0) for s in stats)
+    lines_deleted = sum(getattr(s, 'lines_deleted', 0) for s in stats)
+    files_modified = sum(
+        getattr(s, 'files_changed', 0) + getattr(s, 'files_added', 0) +
+        getattr(s, 'files_deleted', 0) for s in stats)
+    files_added = sum(getattr(s, 'files_added', 0) for s in stats)
+    files_deleted = sum(getattr(s, 'files_deleted', 0) for s in stats)
+    files_changed = sum(getattr(s, 'files_changed', 0) for s in stats)
+    resp = UserTimeFrameStatsResponse(
+        user_id=user_id,
+        total_commits=total_commits,
+        lines_added=lines_added,
+        lines_deleted=lines_deleted,
+        files_modified=files_modified,
+        files_added=files_added,
+        files_deleted=files_deleted,
+        files_changed=files_changed,
+    )
+    if redis_client:
+        try:
+            redis_client.set(cache_key, resp.json(), ex=REDIS_TTL)
+        except Exception as e:
+            log.warning(f"Failed to set Redis cache: {e}")
+    return resp
