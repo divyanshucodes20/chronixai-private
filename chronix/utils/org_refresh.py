@@ -1,4 +1,3 @@
-import os
 from datetime import date
 
 from sqlalchemy import select
@@ -116,29 +115,20 @@ async def fill_daily_stats_for_org(
         log.info(f"No commits found today for org {org_name} user {user_id}")
         return
 
-    # Generate LLM summary
-    os.makedirs("output", exist_ok=True)
-    output_path = f"output/{target_date}_{user_id}_org.txt"
-    if os.path.exists(output_path):
-        with open(output_path, encoding="utf-8") as f:
-            repo_summary_text = f.read()
-        log.info(f"Using cached summary for org {org_name} user {user_id}")
-    else:
-        try:
-            repo_summary_text = await summarize_all_commits_repo_wise(
-                commits_by_repo,
-                user_name=user.username or "",
-                user_id=user_id,
-                session=session)
-            if repo_summary_text.startswith("```json"):
-                repo_summary_text = repo_summary_text.strip("`").strip(
-                    "json").strip()
-            with open(output_path, "w", encoding="utf-8") as f:
-                f.write(repo_summary_text)
-        except Exception as e:
-            await notification_service.emit_error(
-                f"LLM failure for org {org_name} user {user_id}: {e}")
-            return
+    # Generate LLM summary (in-memory only, no filesystem cache)
+    try:
+        repo_summary_text = await summarize_all_commits_repo_wise(
+            commits_by_repo,
+            user_name=user.username or "",
+            user_id=user_id,
+            session=session)
+        if repo_summary_text.startswith("```json"):
+            repo_summary_text = repo_summary_text.strip("`").strip(
+                "json").strip()
+    except Exception as e:
+        await notification_service.emit_error(
+            f"LLM failure for org {org_name} user {user_id}: {e}")
+        return
 
     # Parse LLM summary
     try:
