@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from chronix.models.base import AuditMixin, Base
 
-
+# can be delete
 class Org(Base, AuditMixin):
     __tablename__ = 'orgs'
 
