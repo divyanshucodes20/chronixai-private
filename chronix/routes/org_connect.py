@@ -73,8 +73,8 @@ class OrgConnectRequest(BaseModel):
 
 @router.post("/org/connect")
 async def connect_org(payload: OrgConnectRequest,
-                      current_user=Depends(get_current_user),
-                      background_tasks=BackgroundTasks):
+                      background_tasks: BackgroundTasks,
+                      current_user=Depends(get_current_user)):
     org_name = payload.org_name
     pat = payload.pat
 
